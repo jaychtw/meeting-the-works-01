@@ -54,6 +54,11 @@ void main(){
  float amount=smoothstep(.05,1.1,dist)*(1.-smoothstep(8.,55.,dist))*visibility;
  vec3 c=tint;
  vec2 world=vec2(local.x,-local.z);
+ if(kind<.5 && world.y>=760. && world.y<1520.){
+   // The far field is already painted. Limit the moving detail to nearby growth.
+   amount*=1.-smoothstep(8.,19.,dist);
+   c=mix(c,vec3(.48,.43,.24),.121);
+ }
  if(kind>79.){
    if(local.y<0.)discard;
    float grain=noiseAt((local.xy+local.zy)*vec2(.027,.12));
@@ -143,21 +148,11 @@ function terrainChunk(n){
      dab(x+s*Math.cos(a)*q,y+s*.81*h,z+R(-.63,.63)*s,s*R(.09,.32),s*R(.095,.23),pick(h>.2?[p[2],p[4],p[5],'#798448']:[p[0],p[3],p[4],p[3]]),.055,false,shade*(.89+h*.21)*R(.83,1.14));
    }
  }
- function tree(x,z,side){
-   const h=R(4.9,7.8),lean=-side*R(.2,1.8);
-   for(let l=0;l<10;l++){
-     let off=R(-.28,.28);rod(x+off,-.1,z,x+lean+off*.59,h,z,.066,pick(['#322e2b','#46362e','#614d3e','#354133','#272733']));
-   }
-   for(let j=0;j<7;j++){
-     let x2=x+lean+R(-3.1,3.1),y=h+R(-1,1.3),z2=z+R(-1.8,1.8);
-     rod(x+lean*.42,h*.43,z,x2,y,z2,.085,'#392f2c');
-     clump(x2,y,z2,R(1.6,2.45),R(.78,1.08));
-   }
- }
  if(i===0||i===4)shore(i,start,{tri,quad,rod,dab,pick,R});
  for(let j=0;j<500;j++){
    let d=start+R(0,20),x=path(d)+R(-12,12);
    if(i===0&&x<path(d)+2.25)continue;
+   if((i===2||i===3)&&Math.abs(x-path(d))<3.1&&random()<.7)continue;
    dab(x,i===0?-.546:R(.003,.019),-d,R(.033,.48),R(.024,.127),pick(p),i===0||i===4?-.016:0,true,R(.86,1.33));
  }
  for(let side of [-1,1]){
@@ -222,12 +217,11 @@ function terrainChunk(n){
    }
    if(i===2||i===3){
      if(i===2){
-      for(let j=0;j<3;j++)tree(path(start+j*7)+side*R(5.25,7.6),-start-j*7,side);
-      for(let j=0;j<14;j++)clump(path(start+j*1.4)+side*R(5.4,7),.84,-start-j*1.4,R(.64,1.42));
+      for(let j=0;j<14;j++)clump(path(start+j*1.4)+side*R(5.5,8.8),.57,-start-j*1.4,R(.56,1.10));
      }
      const flower=i===2?['#ffecc9','#efeaf7','#f59189','#f9b8bc','#f5e3d7']:['#f3331b','#cd3526','#eb5232','#eeb627','#ffdb49','#f4eed0'];
      for(let j=0;j<1740;j++){
-       let d=start+R(0,20),z=-d,t=R(3.76,12),x=path(d)+side*t,h=R(.14,.84)+(t-4)*.103,b=R(.05,.45)*.62;
+       let d=start+R(0,20),z=-d,t=R(3.76,12),x=path(d)+side*t,h=R(.12,.61)+(t-4)*.06,b=R(.05,.45)*.62;
        tri([x-.079,-.05,z],[x+.081,0,z],[x+b,h,z+.08],pick(p),R(.065,.176),R(.78,1.26));
        if(random()<.21){
          let s=R(.033,.114),f=pick(flower);

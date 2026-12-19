@@ -54,6 +54,7 @@ function refreshCruise(){
  const b=$('drive').querySelector('[data-do=cruise]');b.classList.toggle('active',s.cruise);b.setAttribute('aria-pressed',String(s.cruise));
 }
 function heading(){
+ $('ride').classList.toggle('painted-horizon',chapter===2||chapter===3);
  $('place').textContent=numerals[chapter]+'  /  V    ·    '+places()[chapter];
  $('work').textContent=titles()[chapter];
  $('progress').children[1].classList.toggle('found',!!record.objects[chapter]);

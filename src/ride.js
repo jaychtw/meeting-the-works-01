@@ -57,7 +57,7 @@ function makeRide(canvas,images,data,fleet,mirror){
  const paper=getPaper(),tex=images.slice(0,6).map(img=>{let t=new T.Texture(img);t.needsUpdate=true;return t});
  const far=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),world=new T.WebGLRenderTarget(1,1),field=new T.Scene();
  const uniforms={};
- for(let [k,v] of Object.entries({tm:0,a:0,b:1,blend:0,phase:0,ring:2,travel:0,visibility:1,sky:far.texture,sceneTex:world.texture,paper,nearArt:tex[0],farArt:tex[1],cloud:tex[3],portrait:tex[5],chime:-1,settings:0,revealed:0,eye:cam.position,right:new V(),forward:new V(),up:new V(),res:new T.Vector2(),pixel:new T.Vector2()}))uniforms[k]={value:v};
+ for(let [k,v] of Object.entries({tm:0,a:0,b:1,blend:0,phase:0,ring:2,travel:0,visibility:1,sky:far.texture,sceneTex:world.texture,paper,nearArt:tex[0],farArt:tex[1],cloud:tex[3],portrait:tex[5],chime:-1,settings:0,revealed:0,eye:cam.position,artView:new T.Vector2(),right:new V(),forward:new V(),up:new V(),res:new T.Vector2(),pixel:new T.Vector2()}))uniforms[k]={value:v};
  function plane(fragmentShader){
    const o=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:screenVertex,fragmentShader,uniforms,depthTest:false,depthWrite:false}));
    o.frustumCulled=false;return o;
@@ -104,7 +104,11 @@ function makeRide(canvas,images,data,fleet,mirror){
    const quayLook=.118+(.096+.089*(1-ramp(0,18,d)))*(1-ramp(.46,1.24,cam.aspect));
    const glance=quayLook*(1-ramp(311,371,d));
    const yaw=-glance-(path(d+13)-path(d))*.062-s.turn*.033-s.pan;
-   const pitch=lerp(-.103-s.pitch-.036*(1-ramp(300,380,d)),-.071-narrow*.118,arrival);
+   const openGround=ramp(709,760,d)*(1-ramp(1465,1520,d));
+   const lens=Math.tan(cam.fov*Math.PI/360);
+   const rest=lerp(-.103-.036*(1-ramp(300,380,d)),Math.atan(.138*lens),openGround);
+   const pitch=lerp(rest-s.pitch,-.071-narrow*.118,arrival);
+   uniforms.artView.value.set(Math.tan(s.pan)/(2*lens),(Math.tan(rest)-Math.tan(rest-s.pitch))/(2*lens));
    cam.rotation.set(pitch,yaw*(1-arrival),reduced?0:-s.turn*.026*(1-arrival),'YXZ');cam.updateMatrixWorld();
    const u=uniforms,h=Math.tan(cam.fov*Math.PI/360);
    u.forward.value.set(0,0,-1).applyQuaternion(cam.quaternion);u.right.value.set(h*cam.aspect,0,0).applyQuaternion(cam.quaternion);u.up.value.set(0,h,0).applyQuaternion(cam.quaternion);
@@ -125,7 +129,7 @@ function makeRide(canvas,images,data,fleet,mirror){
    render.clearDepth();
    const extra=clamp((1.32-cam.aspect)*.66,0,.52);
    handleCam.position.set(0,.765+extra,.46+extra*.6);
-   handleCam.rotation.set(-1.008+Math.atan(.625*Math.tan(handleCam.fov*Math.PI/360))-.42*s.pitch*(1-arrival)+arrival*(.144+.067*narrow),-s.pan*.92*(1-arrival)-.65*glance,0,'YXZ');
+   handleCam.rotation.set(-1.008+Math.atan(.625*Math.tan(handleCam.fov*Math.PI/360))-.42*s.pitch*(1-arrival)+arrival*(.144+.067*narrow)+openGround*.074,-s.pan*.92*(1-arrival)-.65*glance,0,'YXZ');
    bike.rotation.y=-.182*s.turn*(1-arrival);
    bike.rotation.z=reduced?0:(-s.turn*.027+wave*.5)*(1-arrival);
    bike.position.y=wave*.48;

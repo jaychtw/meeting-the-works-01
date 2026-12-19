@@ -35,12 +35,119 @@ vec3 paving(vec2 world){
     c+=vec3(.74,.42,.21)*pow(max(0.,1.-abs(st.x-.61)*3.6),3.)*smoothstep(.43,.79,roughness)*.7;
     return c;
 }
+// Two portraits belong to the distant landscape. Their scale and anchor
+// depend only on the viewport and an intentional look around. The path,
+// wind, handlebars and passing vegetation are all nearer to the viewer.
+uniform vec2 artView;
+// Overlapping patches from unoccupied parts of each canvas fill wide
+// views. Keep brush marks close to their original pixel aspect ratio.
+// A patch cannot include a hat, a skirt, the child or the parasol.
+vec3 patchAt(sampler2D art,bool garden,vec2 cell,vec2 rel,float y){
+ float seed=stoneHash(cell*vec2(.137,.31)+vec2(4.57,8.34));
+ float alt=stoneHash(cell.yx*vec2(.36,1.23)+vec2(3.32,7.18));
+ vec2 at;
+ if(garden){
+   at=vec2(.227+.446*seed,.153+.044*alt);
+   at+=rel*vec2(.252,.19);
+ }else{
+   float center=mix(.118,.872,step(.5,seed));
+   float altitude=mix(.086,.425,smoothstep(.0,.58,y))+.225*(alt-.5);
+   at=vec2(center,clamp(altitude,.092,.439))+rel*vec2(.147,.118);
+ }
+ return texture2D(art,vec2(at.x,1.-at.y)).rgb;
+}
+vec3 wings(sampler2D art,bool garden,vec2 q){
+ vec2 stride=garden?vec2(.26,.21):vec2(.19,.149);
+ // Alternate overlapping cells so a sampler changes tiles only when
+ // its weight is zero. Mipmap derivatives stay continuous at the joins.
+ vec2 ij=vec2(q.x+.086*sin(q.y*4.9),q.y+.043*sin(q.x*5.2))/stride;
+ vec2 even=floor(.5*ij+.5)*2.;
+ vec2 odd=floor(.5*ij)*2.+1.;
+ float fray=.163*(rough(q*.38)-.5);
+ vec2 w=smoothstep(vec2(.359),vec2(.641),abs(ij-even)+fray);
+ vec2 oe=vec2(odd.x,even.y);
+ vec2 eo=vec2(even.x,odd.y);
+ vec3 a=patchAt(art,garden,even,ij-even,q.y);
+ vec3 b=patchAt(art,garden,oe,ij-oe,q.y);
+ vec3 c=patchAt(art,garden,eo,ij-eo,q.y);
+ vec3 d=patchAt(art,garden,odd,ij-odd,q.y);
+ return mix(mix(a,b,w.x),mix(c,d,w.x),w.y);
+}
+vec3 horizonPainting(sampler2D art,bool garden,vec2 q){
+ // q runs down from the original canvas's top edge.
+ vec2 uv=vec2(q.x,1.-q.y);
+ float edge=min(q.x,1.-q.x);
+ float blade=rough(q*.28)-.5;
+ float crown=rough(q*.051)-.5;
+ if(garden){
+   vec3 core=texture2D(art,clamp(uv,vec2(.014,.011),vec2(.977,.997))).rgb;
+   if(edge<.24||q.y<.135){
+     vec3 foliage=wings(art,true,q)*vec3(.953,1.056,.91);
+     foliage*=.98+.24*crown+.09*sin(8.*q.x+q.y);
+     vec2 canopy=vec2(.5+.34*cos(q.x*1.93+.71),.907+.057*sin(q.y*5.98+q.x));
+     foliage=mix(foliage,texture2D(art,canopy).rgb,.39);
+     float lip=.018+.036*blade+.055*crown;
+     lip+=smoothstep(.40,.58,q.y)*(.018*sin(33.*q.y+.8)+.045*blade+.012);
+     float soft=1.-smoothstep(.20,.34,q.y);
+     float left=smoothstep(.014,.055+soft*.14,q.x-max(.0,lip));
+     float right=1.-smoothstep(.853-.069*soft,.976,q.x+.062*blade+.04*crown);
+     float top=smoothstep(.0,.113,q.y+.025*blade);
+     core=mix(foliage,core,left*right*top);
+   }
+   return pow(core,vec3(.84,.78,.89))*vec3(.97,1.055,.96);
+ }
+ vec3 core=texture2D(art,clamp(uv,.008,.992)).rgb;
+ if(edge<.21||q.y<.117){
+   vec3 sky=wings(art,false,q);
+   float ridge=.627+.021*sin(7.*q.x)+.027*crown;
+   float field=smoothstep(ridge-.023,ridge+.083,q.y+.051*blade);
+   float u=.47+.411*sin(1.94*q.x+1.86)+.042*blade;
+   vec3 grass=texture2D(art,vec2(u,clamp(.838-q.y+.023*blade,.018,.268))).rgb;
+   vec3 side=mix(sky,grass,field);
+   float join=smoothstep(.011,.184,edge+.037*blade);
+   // Keep the tip of the parasol intact as the surrounding sky opens.
+   float cap=1.-smoothstep(.055,.241,abs(q.x-.464));
+   float edgeY=q.y+(blade*.037+.031*crown)*(1.-cap);
+   float ceiling=smoothstep(.006,mix(.083,.022,cap),edgeY);
+   core=mix(side,core,join*ceiling);
+ }
+ return core*vec3(1.005,1.068,1.104)+.012;
+}
+
+vec3 landscape(sampler2D art,bool garden,vec2 ground,float d){
+ float aspect=length(right)/length(up);
+ vec2 point=vec2((st.x-.5)*aspect,1.-st.y)+artView;
+ float height=garden?min(.947,aspect/.78):min(.796,aspect/.637);
+ float width=height*(garden?1261./1536.:960./1193.);
+ float focus=garden?mix(.489,.601,smoothstep(.64,1.23,aspect)):.478;
+ float baseline=garden?.635:.6;
+ float hem=garden?.893:.706;
+ vec2 q=vec2(focus+point.x/width,hem+(point.y-baseline)/height);
+ vec3 backdrop=horizonPainting(art,garden,q);
+ // The painted soil below each figure stays opaque. Only the foreground
+ // enters the moving path, with an irregular brush edge in the grass.
+ float bank=garden?(.898-.094*smoothstep(.556,.676,q.x)):.735;
+ if(q.y<bank-.009||d>75.)return backdrop;
+ float fleck=rough(ground*vec2(.013,.022));
+ float noise=rough(ground*vec2(.007,.033));
+ float seam=(rough(q*.35)-.5)*.023;
+ float k=smoothstep(bank,garden?.985:.909,q.y+seam);
+ vec2 sampleAt=vec2(.71+.095*sin(ground.x*.65+noise),.05+.024*fleck);
+ if(!garden)sampleAt=vec2(.35+.28*sin(ground.x*.48+noise),.069+.136*noise);
+ vec3 earth=garden?vec3(.68,.488,.356):vec3(.733,.666,.437);
+ vec3 pathColor=mix(texture2D(art,sampleAt).rgb,earth,.75)*(.71+.32*fleck+.19*noise);
+ float side=smoothstep(2.35,4.3,abs(ground.x-eye.x)+.48*(fleck-.5));
+ vec3 verge=(garden?vec3(.196,.255,.092):vec3(.37,.46,.188))*(.45+fleck);
+ return mix(backdrop,mix(pathColor,verge,.88*side),k);
+}
+
 vec3 paint(sampler2D art,float i,vec3 r,vec2 angle,vec2 ground,float d,float progress){
  bool port=i<.5,train=abs(i-1.)<.1,garden=abs(i-2.)<.1,hill=abs(i-3.)<.1,pond=i>3.5;
+ if(garden||hill)return landscape(art,garden,ground,d);
  float grain=rough(ground*.012);
- vec2 uv=angle*(port?vec2(.54,.69):train?vec2(.49,.67):garden?vec2(1.67,1.35):hill?vec2(2.11,1.683):vec2(.61,.625));
+ vec2 uv=angle*(port?vec2(.54,.69):train?vec2(.49,.67):vec2(.61,.625));
  uv*=1.-.067*sin(progress*3.14159);
- uv+=vec2(.5+.021*sin(travel*.017)-.011*eye.x,port?.56:train?.327:garden?.432:hill?.529:.55);
+ uv+=vec2(.5+.021*sin(travel*.017)-.011*eye.x,port?.56:train?.327:.55);
  // Extend the edges using peripheral haze. The sun appears only once
  // even at the widest angle when looking out across the basin.
  if(port){
@@ -49,22 +156,7 @@ vec3 paint(sampler2D art,float i,vec3 r,vec2 angle,vec2 ground,float d,float pro
    uv+=vec2(.12,.13)*sin(delta/vec2(.12,.13));
    uv.y+=.014*smoothstep(.0,.28,abs(delta.x))*(rough(angle*.26)-.5);
  }
- if(hill||garden){
-   float x=uv.x;
-   uv.y+=smoothstep(.43,.76,abs(x-.5))*.08*(rough(uv*.09)-.5);
-   if(x<.03)uv.x=.03+.14*abs(sin((x-.03)*7.));
-   if(x>.972)uv.x=.972-.08*abs(sin((x-.972)*12.));
-   if(uv.y>.986)uv.y=.986-.009*abs(sin((uv.y-.986)*16.));
- }
  vec3 sky=texture2D(art,fold(uv)).rgb;
- if(garden||hill){
-   float flank=smoothstep(.45,.69,abs(angle.x)*(garden?1.67:2.11));
-   vec2 clouds=vec2(.146+.11*sin(4.7*angle.x+angle.y*2.),.51+.37*angle.y+.036*rough(angle*.5));
-   if(garden)clouds=vec2(.52+.023*sin(4.*angle.x+angle.y*2.),.77+.12*angle.y);
-   vec3 sides=texture2D(art,fold(clouds)).rgb;
-   if(hill)sky=mix(sky,sides,smoothstep(.924,1.014,.529+angle.y*1.683));
-   sky=mix(sky,sides,flank);
- }
  if(port){
    sky=pow(sky,vec3(1.09,1.03,.992))*vec3(.95,1.03,1.12);
    float glow=length((uv-vec2(.61,.692))*vec2(1.28,1.));
@@ -72,8 +164,6 @@ vec3 paint(sampler2D art,float i,vec3 r,vec2 angle,vec2 ground,float d,float pro
    sky+=vec3(.18,.048,.012)*smoothstep(.52,.8,uv.y);
  }
  if(train)sky=sky*vec3(1.,1.02,1.17)+.06;
- if(garden)sky=pow(sky,vec3(.8,.735,.86))*vec3(.98,1.08,.95);
- if(hill)sky=sky*vec3(1.04,1.12,1.18)+.027;
  if(pond){
    vec2 cu=vec2(.14+.066*sin(5.2*angle.x+angle.y*3.)+.02*angle.y,.58+.26*angle.y+.11*sin(angle.x*4.)+.03*rough(angle*.29));
    vec3 clouds=texture2D(cloud,fold(cu)).rgb*vec3(1.08,1.15,1.21)+.06;
@@ -84,8 +174,6 @@ vec3 paint(sampler2D art,float i,vec3 r,vec2 angle,vec2 ground,float d,float pro
  float noise=rough(p*vec2(.008,.037));
  vec2 sampleAt=vec2(.15+p.x*.033+grain*.2,.009+.111*abs(sin(p.y*.022+.58*grain)));
  if(train)sampleAt.y*=.65;
- if(garden)sampleAt.x=.74+.198*sin(p.x*1.35+noise);
- if(hill)sampleAt.y=.04+.198*noise;
  if(pond)sampleAt=vec2(.55+.16*sin(p.x*.39+p.y*.07),.38+.17*sin(p.y*.34));
  vec3 floorC=texture2D(art,fold(sampleAt)).rgb;
  if(port||pond){
@@ -103,12 +191,9 @@ vec3 paint(sampler2D art,float i,vec3 r,vec2 angle,vec2 ground,float d,float pro
    floorC+=shine*.14+waves*.019;
    floorC+=.24*exp(-abs(rng-ring*4.8)*8.)*max(0.,1.-ring*.65);
  }else{
-   float side=smoothstep(2.8,4.3,abs(p.x-eye.x));
-   vec3 earth=train?vec3(.368,.32,.29):garden?vec3(.76,.60,.438):vec3(.74,.679,.427);
-   floorC=mix(floorC,earth,.69)*(.67+.38*grain+.19*noise);
-   if(!train)floorC=mix(floorC,vec3(.27,.385,.174)*(.54+grain),side*.77);
+   floorC=mix(floorC,vec3(.368,.32,.29),.69)*(.67+.38*grain+.19*noise);
  }
- float threshold=port?.015:train?.04:garden?.029:hill?.012:.022;
+ float threshold=port?.015:train?.04:.022;
  float opacity=smoothstep(threshold,.28,-r.y+.038*(grain-.5));
  vec3 result=mix(sky,floorC,opacity);
  if(port && d<68. && ground.y<380.){

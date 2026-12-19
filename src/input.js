@@ -22,6 +22,8 @@ function aim(g){
    const coords=engine.position(g.x,1.04,s.d+Math.max(6,g.dz));
    let x=clamp(coords[0],43,innerWidth-43),y=clamp(coords[1],innerHeight*.35,innerHeight*.61);
    if(g.dz<46){const f=ramp(46,16,g.dz);x=lerp(x,innerWidth*.5+g.dx*innerWidth*.056,f);y=lerp(y,innerHeight*.47,f)}
+   // Place discoveries in the moving foreground, clear of the figures.
+   if(g.i===2||g.i===3)y=innerHeight*.64+Math.min(40,innerHeight*.076);
    target.style.left=x+'px';target.style.top=y+'px';
    target.style.width=target.style.height=lerp(27,66,ramp(88,8,g.dz))+'px';
    target.style.opacity=ramp(88,70,g.dz);

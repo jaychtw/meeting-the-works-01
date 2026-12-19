@@ -55,6 +55,19 @@ h1:lang(zh-Hant){font-size:min(8.7vw,14vh);line-height:1.12;letter-spacing:.02em
 #drive button.active{background:#fff6df;color:#0b2134}
 #tip{top:max(22px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(calc(94vw - 600px),540px);width:max-content;padding:11px 18px;font-size:15px;text-align:center;background:#102936e0;border:1px solid #eec47769;border-radius:28px;pointer-events:none}
 #tip:empty{display:none}
+/* Keep the parasol and the garden visible while reading a prompt. */
+.painted-horizon #tip{top:auto;bottom:max(28px,calc(env(safe-area-inset-bottom) + 6px));padding:9px 15px;font-size:14px}
+@media(max-width:960px){
+ .painted-horizon #tip{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 64px);max-width:92vw;padding:7px 13px;font-size:13px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .painted-horizon #tip{left:calc(50% - 63px);bottom:14px;max-width:calc(94vw - 362px);font-size:12px;padding:5px 10px}
+ .painted-horizon #drive button span{display:none}
+ .painted-horizon #drive button{max-width:52px;padding:0}
+}
+@media(max-width:510px) and (orientation:landscape){
+ .painted-horizon #tip{left:50%;bottom:70px;max-width:92vw}
+}
 #target,#wave{transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
 #target{display:grid;place-items:center;border:1px solid #fff1b3;color:#ffefb5;background:#503414b0;box-shadow:0 0 26px #ffd76b,inset 0 0 12px #ffdf868a}
 #target:after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px dashed #ffe7ad;animation:rotate 23s infinite linear}

@@ -23,6 +23,10 @@ Cruise begins automatically. Each chapter has two optional marks. At the first, 
 
 The route is 1,900 virtual metres. Cruise slows near discoveries. A continuous pass takes about nine minutes, with time to linger or revisit paintings. The work sequence is imaginative. Titles and observation prompts are available in English and Traditional Chinese.
 
+In *Women in the Garden* and *Woman with a Parasol*, the paintings stay fixed on the horizon as you steer. Watch the flowers pass beside the path, or drag to look around.
+
+騎過《花園裡的女人》和《撐陽傘的女人》時，遠方的畫景會停留在地平線上。轉動車把，看路旁的花草從身邊掠過，也可以拖曳畫面環顧四周。
+
 ### The last bell
 
 The bicycle slows on the bridge and stops before a standing mirror. Look for your own brass bell in the glass. Ring it with Space, tap the mirror or let cruise sound the final note after a short pause. The mirror has five colored stones, one for each impression. Every rider can see the ending.

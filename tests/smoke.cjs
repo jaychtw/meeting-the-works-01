@@ -6,7 +6,7 @@ const base=['route','paint','harbour','mirror','land','ride'].map(src).join('\n'
 const binary=name=>Uint8Array.from(fs.readFileSync('model/'+name+'.bin')).buffer;
 const bikeBytes=binary('roadster'),fleetBytes=binary('fleet'),mirrorBytes=binary('mirror');
 const profile=`
-let passes=0,meshes=0,frames=0;
+let passes=0,meshes=0,frames=0,artView;
 THREE.WebGLRenderer=class{
  setSize(w,h){if(!w||!h)throw Error('Missing viewport')}
  setRenderTarget(){} clear(){} clearDepth(){}
@@ -14,6 +14,7 @@ THREE.WebGLRenderer=class{
     passes++;scene.updateMatrixWorld();camera.updateMatrixWorld();
     scene.traverseVisible(o=>{
      if(!o.isMesh)return;
+     if(o.material.uniforms?.artView)artView=o.material.uniforms.artView.value;
      if(!o.geometry.attributes.position.count||o.matrixWorld.elements.some(e=>!Number.isFinite(e)))throw Error('Invalid mesh');
      meshes++;
     });
@@ -28,6 +29,16 @@ for (const [w,h] of [[1280,720],[390,844],[844,390]]){
    state.d=d;ride.draw(state,d,1.5,false,.016);
    const uv=ride.position(-2,1,state.d+15);if(uv.some(x=>!Number.isFinite(x)))throw Error('Projection');
    frames++;
+ }
+}
+for(const d of [870,1250]){
+ for(const turn of [-1,1]){
+   Object.assign(state,{d,x:3.38*turn,turn,pan:0,pitch:0});
+   ride.draw(state,d,1.5,false,.016);
+   if(!artView||artView.lengthSq()>1e-12)throw Error('Steering shifted the horizon');
+   state.pan=turn*.3;state.pitch=.06;
+   ride.draw(state,d,1.5,false,.016);
+   if(!(artView.x*turn>0&&artView.y>0))throw Error('Drag look did not move the view');
  }
 }
 let triangles=0;const bike=roadster(bikeBytes);
@@ -60,7 +71,9 @@ const controls=`async function play(){
  await ride(0);expect(riding,'start');act('pause');expect(modal==='pause','pause');dismiss();
  for(let i=0;i<5;i++){
    s.d=i*lengthOfWork+110;s.x=findTarget(s,record).x;
-   loop(20+i*8000);keysim('Space',true);expect(record.objects[i],'bell '+i);
+   loop(20+i*8000);
+   if(i===2||i===3)expect(parseFloat($('target').style.top)>innerHeight*.65,'mark below painting');
+   keysim('Space',true);expect(record.objects[i],'bell '+i);
    s.d=i*lengthOfWork+258;s.x=findTarget(s,record).x;keysim('ArrowDown',true);
    for(let j=0;j<100;++j)loop(i*8000+60+20*j);
    expect(record.frames[i]&&modal==='award','frame '+i);keysim('ArrowDown',false);act('resumeRide');
