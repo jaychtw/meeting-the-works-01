@@ -14,12 +14,13 @@ function aim(g){
  const target=$('target');target.hidden=!g;
  $('progress').firstElementChild.style.width=((s.d%lengthOfWork)/lengthOfWork*100)+'%';
  let msg=t<until?toast:'';
+ if(s.d<4&&t-start<1.8&&s.cruise&&ring>2)msg='';
  if(g){
    const tag=g.k?'frame':'m'+g.i;
    if(target.dataset.name!==tag){target.innerHTML=icon(tag);target.dataset.name=tag}
    const coords=engine.position(g.x,1.04,s.d+Math.max(6,g.dz));
    let x=clamp(coords[0],43,innerWidth-43),y=clamp(coords[1],innerHeight*.35,innerHeight*.61);
-   if(g.dz<10){const f=ramp(10,2,g.dz);x=lerp(x,innerWidth*.5+g.dx*innerWidth*.056,f);y=lerp(y,innerHeight*.47,f)}
+   if(g.dz<46){const f=ramp(46,16,g.dz);x=lerp(x,innerWidth*.5+g.dx*innerWidth*.056,f);y=lerp(y,innerHeight*.47,f)}
    target.style.left=x+'px';target.style.top=y+'px';
    target.style.width=target.style.height=lerp(27,66,ramp(88,8,g.dz))+'px';
    target.style.opacity=ramp(88,70,g.dz);
@@ -54,7 +55,6 @@ function act(name){
    case 'back':dismiss();break;
    case 'cruise':s.cruise=!s.cruise;refreshCruise();until=0;break;
    case 'bell':ringBell();break;
-   case 'offline':saveOffline();break;
    case 'download':{const a=document.createElement('a');a.href=$('gift').toDataURL();a.download='Light-Remembered.png';a.click();break}
    default:if(name.startsWith('see'))show('piece',Number(name.slice(3)),prev);
  }

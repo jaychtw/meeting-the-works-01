@@ -1,5 +1,5 @@
 // A metric roadster front end with swept bars, brake levers, coach lines, stitched grips and a struck bell.
-function roadster(){
+function roadster(buffer){
  const T=THREE,V=T.Vector3,bike=new T.Group(),hammer=new T.Group(),wheels=new T.Group();
  bike.add(hammer,wheels);
  const materials=[0xb9d0d2,0xe69b34,0x0b504c,0x813819,0x181416,0xf9cf83,0x965225,0x5a2416].map((val,i)=>new T.ShaderMaterial({
@@ -23,73 +23,36 @@ function roadster(){
     gl_FragColor=vec4(value,1.);
    }`
  }));
- function place(g,id,x,y,z,group=bike){
-  const o=new T.Mesh(g,materials[id]);o.position.set(x,y,z);group.add(o);return o;
- }
- const ball=new T.SphereGeometry(1,26,12);
- function cap(x,y,z,r,h,mat,group){const o=place(ball,mat,x,y,z,group);o.scale.set(r,h,r);return o}
- function bar(a,b,r,id,group=bike,R=r){
-   const v=new V(...a),u=new V(...b),center=v.clone().lerp(u,.5);
-   const o=place(new T.CylinderGeometry(R,r,v.distanceTo(u),16),id,...center.toArray(),group);
-   o.quaternion.setFromUnitVectors(new V(0,1,0),u.sub(v).normalize());return o;
- }
- function pipe(points,r,id){
-   const curve=new T.CatmullRomCurve3(points.map(x=>new V(...x)));
-   return place(new T.TubeGeometry(curve,points.length*5,r,12,false),id,0,0,0);
- }
- function bolt(x,y,z){
-   place(new T.CylinderGeometry(.007,.007,.004,6),0,x,y,z);cap(x,y+.003,z,.0048,.0025,1);
-   bar([x-.003,y+.005,z+.001],[x+.003,y+.005,z-.001],.00059,4);
- }
- for(let side of [-1,1]){
-   pipe([[0,0,0],[side*.1,.004,-.016],[side*.158,.021,-.021],[side*.193,.031,-.007],[side*.226,.038,.026],[side*.321,.046,.13]],.011,0);
-   const grip=t=>[side*(.221+.681*t),.038+.046*t,.021+.731*t];
-   for(let [a,b,r,m] of [[-.048,-.044,.013,1],[-.044,-.029,.013,2],[-.029,-.026,.013,1],[0,.013,.017,1],[.013,.14,.0168,7],[.14,.146,.0175,1],[.146,.15,.015,6],[.15,.152,.011,2]]){
-     bar(grip(a),grip(b),r,m)
+ // The export groups the rigid front end, rolling wheel and bell striker separately.
+ const view=new DataView(buffer);let at=0;
+ const pivot=[new V(),new V(0,-.548,-.198),new V(.136,.046,-.033)];
+ const parts=[bike,wheels,hammer];
+ parts.forEach((part,k)=>{
+   part.position.copy(pivot[k]);
+   for(let m=0;m<materials.length;m++){
+     const n=view.getUint32(at,true),ni=view.getUint32(at+4,true);at+=8;
+     if(!n)continue;
+     const pos=new Float32Array(3*n),normal=new Float32Array(3*n),indices=new Uint16Array(ni);
+     for(let j=0;j<n;j++,at+=9)for(let q=0;q<3;q++){
+       pos[3*j+q]=view.getInt16(at+q*2,true)/10000-pivot[k].getComponent(q);
+       normal[j*3+q]=view.getInt8(at+6+q)/127;
+     }
+     for(let j=0;j<ni;j++,at+=2)indices[j]=view.getUint16(at,true);
+     const g=new T.BufferGeometry();
+     g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(normal,3));
+     g.setIndex(new T.BufferAttribute(indices,1));
+     part.add(new T.Mesh(g,materials[m]));
    }
-   for(let j=0;j<16;j++){
-    let t=.014+j*.00775;
-    bar(grip(t),grip(t+.0071),.01725,3,bike,.01797);
-    const stitch=u=>{const p=grip(u);p[1]+=.0177;return p};
-    bar(stitch(t+.001),stitch(t+.0057),.00064,5);
-   }
-   bar([side*.025,0,0],[side*.044,0,-.005],.0126,1);
-   const pivot=[side*.242,.031,-.03];
-   bar(grip(-.04),pivot,.008,6);bolt(side*.242,.04,-.03);
-   pipe([pivot,[side*.269,.031,-.011],[side*.32,.034,.04],[side*.347,.039,.057]],.0046,0);
-   cap(side*.347,.039,.057,.006,.006,0);
-   pipe([[side*.235,.026,-.034],[side*.158,.016,-.112],[side*.043,-.065,-.121],[-side*.055,-.2,.051]],.0026,4);
-   bar([side*.235,.026,-.034],[side*.22,.024,-.058],.0048,0);
-   pipe([[side*.015,-.142,.073],[side*.038,-.239,-.025],[side*.043,-.437,-.106],[side*.047,-.55,-.2]],.012,2);
- }
- bar([0,-.29,.095],[0,-.11,.095],.023,2);bar([0,-.11,.095],[0,.01,.095],.014,0);
- for(let y of [-.173,-.147,-.111])bar([0,y,.095],[0,y+.006,.095],.024,1);
- bar([0,.004,.095],[0,.004,0],.015,0);bolt(0,.019,.095);
- bar([-.026,0,0],[.026,0,0],.02,2);bolt(0,.021,0);
- const x=.136,z=-.033;
- bar([x,.01,z],[x,.048,z],.012,6);bar([x,.045,z],[x,.053,z],.043,4);
- cap(x,.055,z,.045,.035,1);bar([x,.051,z],[x,.057,z],.0455,1);bolt(x,.092,z);
- for(let rr of [.026,.022]){
-    const ring=place(new T.TorusGeometry(rr,.00063,6,42),6,x,.055+.035*Math.sqrt(1-(rr/.045)**2),z);ring.rotation.x=Math.PI/2;
- }
- hammer.position.set(x,.046,z);bar([0,0,0],[.043,0,.056],.004,6,hammer);cap(.043,.004,.056,.012,.005,4,hammer);
- wheels.position.set(0,-.548,-.198);
- for(let [radius,tube,mat] of [[.329,.0199,4],[.307,.006,1],[.302,.005,0]]){
-   const rim=place(new T.TorusGeometry(radius,tube,10,64),mat,0,0,0,wheels);rim.rotation.y=Math.PI/2;
- }
- for(let j=0;j<24;j++)bar([.035*(-1)**j,0,0],[0,.303*Math.cos(j*Math.PI/12),.303*Math.sin(j*Math.PI/12)],.0011,0,wheels);
- const fender=(r,h,w)=>Array.from({length:15},(_,j)=>[w,-.548+r*Math.cos(j*.15-.9)+h,-.198-r*Math.sin(j*.15-.9)]);
- pipe(fender(.34,0,0),.024,2);
- for(let offset of [-.014,.014])pipe(fender(.36,0,offset),.00152,1);
- pipe(fender(.364,.001,0),.0024,0);
+ });
+ if(at!==buffer.byteLength)throw Error('Roadster length mismatch');
  bike.userData={hammer,wheels};
  return bike;
 }
-function makeRide(canvas,images){
+function makeRide(canvas,images,data,fleet){
  const T=THREE,V=T.Vector3,render=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
  render.autoClear=false;
  const cam=new T.PerspectiveCamera(58,1,.08,110),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
- const handleCam=new T.PerspectiveCamera(43,1,.017,5),rig=new T.Scene(),bike=roadster();
+ const handleCam=new T.PerspectiveCamera(43,1,.017,5),rig=new T.Scene(),bike=roadster(data);
  rig.add(bike);
  const paper=getPaper(),tex=images.slice(0,5).map(img=>{let t=new T.Texture(img);t.needsUpdate=true;return t});
  const far=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),world=new T.WebGLRenderTarget(1,1),field=new T.Scene();
@@ -101,6 +64,7 @@ function makeRide(canvas,images){
  }
  const painter=plane(paintFragment),post=plane(pigmentFragment),copy=plane('varying vec2 st;uniform sampler2D sky;void main(){gl_FragColor=texture2D(sky,st);}');
  const chunks=new Map(),material=new T.ShaderMaterial({uniforms,vertexColors:true,vertexShader:terrainVert,fragmentShader:terrainFrag,side:T.DoubleSide});
+ const moveFleet=harbour(field,material,fleet);
  let width,height,quality=1,ticks=0,slow=0;
  function resize(){
    width=innerWidth;height=innerHeight;
@@ -114,7 +78,7 @@ function makeRide(canvas,images){
    cam.updateProjectionMatrix();handleCam.updateProjectionMatrix();
  }
  function position(x,y,d){
-   const p=new V(path(d)+x,y,-d).project(cam);
+   const p=new V(path(d)+x*lane(d),y,-d).project(cam);
    return [(p.x*.5+.5)*width,(.5-.5*p.y)*height,p.z];
  }
  function draw(s,tm,ring,reduced,dt){
@@ -123,18 +87,21 @@ function makeRide(canvas,images){
    if(ticks===145&&slow>60){quality=.74;resize()}
    const d=s.d,i=Math.min(4,Math.floor(d/lengthOfWork)),p=d/lengthOfWork-i,trans=i===4?0:ramp(.826,1,p);
    const wave=reduced?0:Math.sin(d*2.85)*.009*clamp(s.v/4);
-   cam.position.set(path(d)+s.x,1.52+wave,-d);
-   const yaw=-(path(d+13)-path(d))*.062-s.turn*.033-s.pan;
-   cam.rotation.set(-.103-s.pitch,yaw,reduced?0:-s.turn*.026,'YXZ');cam.updateMatrixWorld();
+   moveFleet(d);
+   cam.position.set(path(d)+s.x*lane(d),1.52+wave,-d);
+   const quayLook=.118+(.096+.089*(1-ramp(0,18,d)))*(1-ramp(.46,1.24,cam.aspect));
+   const glance=quayLook*(1-ramp(311,371,d));
+   const yaw=-glance-(path(d+13)-path(d))*.062-s.turn*.033-s.pan;
+   cam.rotation.set(-.103-s.pitch-.036*(1-ramp(300,380,d)),yaw,reduced?0:-s.turn*.026,'YXZ');cam.updateMatrixWorld();
    const u=uniforms,h=Math.tan(cam.fov*Math.PI/360);
    u.forward.value.set(0,0,-1).applyQuaternion(cam.quaternion);u.right.value.set(h*cam.aspect,0,0).applyQuaternion(cam.quaternion);u.up.value.set(0,h,0).applyQuaternion(cam.quaternion);
    u.tm.value=reduced?0:tm;u.travel.value=d;u.ring.value=ring;
    u.a.value=i;u.b.value=Math.min(4,i+1);
    u.nearArt.value=tex[i];u.farArt.value=tex[u.b.value];u.phase.value=p;u.blend.value=trans;
-   u.visibility.value=(1-.86*Math.sin(trans*Math.PI))*(i===4?.10+.9*ramp(.05,.41,p):i===3?1-.9*trans:1);
+   u.visibility.value=1-.68*Math.sin(trans*Math.PI);
    const block=Math.floor(d/20);
    for(const [k,mesh] of chunks)if(k<block-1||k>block+3){field.remove(mesh);mesh.geometry.dispose();chunks.delete(k)}
-   for(let k=Math.max(block-1,0);k<=Math.min(94,block+3);k++){
+   for(let k=Math.max(block-1,0);k<=Math.min(97,block+3);k++){
     if(!chunks.has(k)){
       const obj=new T.Mesh(terrainChunk(k),material);obj.frustumCulled=false;chunks.set(k,obj);field.add(obj);
     }
@@ -145,7 +112,7 @@ function makeRide(canvas,images){
    render.clearDepth();
    const extra=clamp((1.32-cam.aspect)*.66,0,.52);
    handleCam.position.set(0,.765+extra,.46+extra*.6);
-   handleCam.rotation.set(-1.008+Math.atan(.625*Math.tan(handleCam.fov*Math.PI/360))-.42*s.pitch,-s.pan*.77,0,'YXZ');
+   handleCam.rotation.set(-1.008+Math.atan(.625*Math.tan(handleCam.fov*Math.PI/360))-.42*s.pitch,-s.pan*.92-.65*glance,0,'YXZ');
    bike.rotation.y=-.182*s.turn;
    bike.rotation.z=reduced?0:-s.turn*.027+wave*.5;
    bike.position.y=wave*.48;

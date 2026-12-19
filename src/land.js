@@ -8,25 +8,67 @@ const palettes=[
 ];
 const terrainVert=`
 attribute float breeze;
-varying vec3 tint; varying float dist;
+varying vec3 tint,local;
+varying float dist,kind;
 uniform float tm;
 void main(){
  vec3 p=position;
- p.x+=breeze*(sin(tm*1.45+p.z*.45)+.3*sin(tm*.9+p.x*2.));
- if(breeze<0.)p.y+=breeze*sin(p.z*2.8+tm);
+ kind=breeze<=-1.?floor(-breeze+.001):0.;
+ if(kind>79.){
+   float t=tm*.95+fract(-breeze)*22.;
+   p.y+=.033*sin(t)+p.x*.008*cos(t*.79)+p.z*.019*sin(1.56*t);
+ }else if(kind<.5){
+   p.x+=breeze*(sin(tm*1.45+p.z*.45)+.3*sin(tm*.9+p.x*2.));
+   if(breeze<0.)p.y+=breeze*sin(p.z*2.8+tm);
+ }
+ local=p;
+ if(kind>80.5)p.y=-p.y;
  vec4 mv=modelViewMatrix*vec4(p,1.);
  dist=-mv.z;tint=color;
  gl_Position=projectionMatrix*mv;
+ if(kind>80.5){
+   float y=gl_Position.y/max(gl_Position.w,.03);
+   gl_Position.x+=gl_Position.w*min(1.,abs(p.y)*2.)*(.014*sin(y*142.+tm)+.012*cos(y*253.+tm*1.3));
+ }
 }`;
 const terrainFrag=`
-varying vec3 tint; varying float dist;
-uniform sampler2D sky;
+varying vec3 tint,local;
+varying float dist,kind;
+uniform sampler2D sky,paper;
 uniform vec2 res;
-uniform float visibility;
+uniform float visibility,tm;
+float noiseAt(vec2 v){return texture2D(paper,v).r;}
 void main(){
- vec3 mist=texture2D(sky,gl_FragCoord.xy/res).rgb;
+ vec2 uv=gl_FragCoord.xy/res;
+ vec3 mist=texture2D(sky,uv).rgb;
  float amount=smoothstep(.05,1.1,dist)*(1.-smoothstep(8.,55.,dist))*visibility;
- gl_FragColor=vec4(mix(mist,tint,amount),1.);
+ vec3 c=tint;
+ vec2 world=vec2(local.x,-local.z);
+ if(kind>79.){
+   if(local.y<0.)discard;
+   float grain=noiseAt((local.xy+local.zy)*vec2(.027,.12));
+   c*=.91+.16*grain;
+   c=mix(c,vec3(.64,.72,.78),.115+.14*smoothstep(10.,40.,dist));
+   if(kind>80.5){
+      float wave=noiseAt(uv*vec2(.68,3.47)+vec2(.016*tm,.009*tm));
+      if(wave<.23)discard;
+      amount*=mix(.60,.18,smoothstep(0.,2.5,local.y))*(.6+.63*wave);
+      c=mix(c,vec3(.14,.29,.35),.28);
+   }
+ }else if(kind>9.5&&kind<10.5){
+   c=mist;
+ }else if(kind>9.5){
+   // Bridge timber and stone coping
+   vec2 v=world*vec2(.20,.046);
+   float wide=noiseAt(v*.13),chip=noiseAt(v*.38),grit=noiseAt(v*1.04);
+   float roughness=wide*.43+chip*.37+grit*.2;
+   if(kind<11.5){
+    c*=.68+.63*noiseAt(world*vec2(.024,.65));
+    c=mix(c,vec3(.31,.54,.52),.23+.19*wide);
+   }else c*=.64+.69*roughness;
+   amount=visibility*(1.-smoothstep(13.,64.,dist));
+ }
+ gl_FragColor=vec4(mix(mist,c,amount),1.);
 }`;
 function terrainChunk(n){
  const start=20*n,i=clamp(Math.floor(start/lengthOfWork),0,4),p=palettes[i];
@@ -35,7 +77,7 @@ function terrainChunk(n){
  function tri(a,b,d,col,w=0,g=1){
    v.push(...a,...b,...d);let rgb=colors[col]||(colors[col]=new THREE.Color(col).toArray());
    for(let k=0;k<3;k++)c.push(rgb[0]*g,rgb[1]*g,rgb[2]*g);
-   wind.push(0,w,w);
+   wind.push(w<=-1?w:0,w,w);
  }
  function quad(a,b,d,e,col,w,g){tri(a,b,d,col,w,g);tri(a,d,e,col,w,g)}
  function rod(x,y,z,X,Y,Z,r,col,g=1){
@@ -83,47 +125,24 @@ function terrainChunk(n){
      clump(x2,y,z2,R(1.6,2.45),R(.78,1.08));
    }
  }
- function craft(x,z,f){
-   const s=f*R(.73,1.3),hull='#233943';
-   for(let j=0;j<10;j++){
-     let y=.055+j*.047;
-     dab(x,.02,z+R(-.85,1),R(.48,1.8),.15,pick(['#354956','#38556a','#425869']),-.018,true);
-     quad([x-s*(1.27+y),y+.11,z-.27],[x,y,z+.34],[x,y+.068,z+.34],[x-s*(1.3+y),y+.18,z-.27],j===9?'#db9460':hull,-.03,R(.85,1.2));
-     quad([x,y,z+.34],[x+s*(1.19+y),y+.16,z],[x+s*(1.26+y),y+.21,z],[x,y+.067,z+.34],j===9?'#b88c6d':'#2b4556',-.03);
-   }
-   if(random()<.48){
-     rod(x,.54,z,x+.1,4.42,z,.03,hull);
-     tri([x+.12,4.05,z],[x+.14,.87,z],[x+s*1.25,1.04,z],'#dfcbb3',.052);
-     tri([x+.02,3.86,z],[x-.04,1.18,z],[x-s*.81,1.32,z],'#afa299',.07);
-   }else{
-    for(let h=0;h<2;h++){
-     let a=x+s*(h*.89-.5);
-     dab(a,.96,z,.21,.68,hull,-.02);dab(a+.025,1.51,z,.12,.2,hull,-.02);dab(a,1.59,z,.18,.055,'#313b47');
-     rod(a,1.12,z,a+.93,.044,z+.86,.019,'#3b3938');
-    }
-   }
- }
+ if(i===0||i===4)shore(i,start,{tri,quad,rod,dab,pick,R});
  for(let j=0;j<500;j++){
    let d=start+R(0,20),x=path(d)+R(-12,12);
-   dab(x,R(.003,.019),-d,R(.033,.48),R(.024,.127),pick(p),i===0||i===4?-.016:0,true,R(.86,1.33));
+   if(i===0&&x<path(d)+2.25)continue;
+   dab(x,i===0?-.546:R(.003,.019),-d,R(.033,.48),R(.024,.127),pick(p),i===0||i===4?-.016:0,true,R(.86,1.33));
  }
  for(let side of [-1,1]){
    const home=path(start+10);
-   if(i===0){
-     craft(home+side*R(6.7,12),-start-R(1,17),side);
-     if(n%4!==1)for(let t=0;t<2;t++){
-       let x=home+side*(5.1+t*.45),z=-start-5.4;
-       rod(x,-.1,z,x+.03,1.28-t*.34,z,.11,'#463e38');dab(x,1.29-t*.34,z,.132,.066,'#c0a788');
-       for(let j=0;j<4;j++)rod(x-.13,.78+j*.045,z+.126,x+.12,.78+j*.045,z+.126,.022,'#af835e');
-     }
-     for(let j=0;j<6;j++){
-       let x=home+side*R(16,27),z=-start-R(0,20);
-       rod(x,0,z,x,R(6,14),z,.035,'#3f5055');rod(x-2.1,4,z,x+1.9,4,z,.045,'#36474c');
-       quad([x-3.8,.1,z],[x+3.8,.1,z],[x+4.7,1.21,z],[x-4.7,1.38,z],'#415563');
-       rod(x-4,1.23,z,x,6,z,.022,'#364858');rod(x+3.93,1.23,z,x,8,z,.022,'#364858');
-     }
-   }
    if(i===1){
+     // Short spans keep the near plane from cutting long platform triangles.
+     for(let j=0;j<40;j++){
+       let z=-start-.5*j;
+       for(let k=0;k<3;k++){
+         let x=side*3.86*k/3,X=side*3.86*(k+1)/3;
+         quad([x,.03,z],[X,.03,z],[X,.03,z-.5],[x,.03,z-.5],'#8d8274',-12);
+       }
+       quad([side*3.73,.035,z],[side*3.73,.035,z-.5],[side*3.86,.035,z-.5],[side*3.86,.035,z],'#e0c596',-12);
+     }
      for(let j=0;j<2;j++){
        const z=-start-j*10,x=side*5.4;
        for(let m of [-1,1])rod(x+.13*m,0,z,x+.13*m,6,z,.085,'#302e34');
@@ -138,17 +157,30 @@ function terrainChunk(n){
        rod(x,4.36,z,x-side*.95,4.36,z,.032,'#292c34');rod(x-side*.94,4.39,z,x-side*.94,3.61,z,.02,'#242532');
        dab(x-side*.94,3.54,z,.183,.264,'#ffc27a');dab(x-side*.94,3.77,z,.23,.085,'#493731');
      }
-     for(let x of [4.5,6.2,8.8,10.5,1.04]){
+     for(let x of [4.5,6.2,8.8,10.5]){
        rod(x*side,.065,-start,x*side,.065,-start-20,.045,'#39373b');
        rod(x*side,.090,-start,x*side,.090,-start-20,.024,'#cca775');
      }
-     for(let t=0;t<24;t++){let z=-start-t*.84;rod(side*.04,.04,z,side*1.4,.04,z,.07,'#584133')}
+     for(let t=0;t<24;t++){let z=-start-t*.84;rod(side*3.94,.04,z,side*6.72,.04,z,.07,'#584133')}
      if((n+(side===1?2:0))%4<3){
        let x=side*7.3,z=-start;
        for(let a=0;a<2;a++){
         let b=z-10*a,X=x-side*1.34;
-        quad([X,.4,b],[X,3.67,b],[X,3.67,b-9.7],[X,.4,b-9.7],'#4d4743');
+        for(let t=0;t<10;t++){
+          const z0=b-.97*t;
+          quad([X,.67,z0],[X,3.67,z0],[X,3.67,z0-.97],[X,.67,z0-.97],'#4d4743');
+          quad([X+side*.18,.39,z0],[X+side*.18,.69,z0],[X+side*.18,.69,z0-.97],[X+side*.18,.39,z0-.97],'#323338');
+        }
+        for(let z0 of [b-1.2,b-2.2,b-7.5,b-8.5]){
+          const axle=X+side*.25;
+          for(let k=0;k<14;k++){
+            const rim=a=>[axle,.47+.41*Math.sin(a),z0+.41*Math.cos(a)];
+            tri([axle,.47,z0],rim(k*.449),rim((k+1)*.449),'#282b32');
+          }
+        }
         quad([X,.4,b],[X,3.67,b],[X+side*2.68,3.67,b],[X+side*2.68,.4,b],'#34383d');
+        for(let m of [.4,2.27])rod(X+side*m,.42,b+.09,X+side*m,3.59,b+.09,.054,'#806856');
+        for(let h of [.57,3.55])rod(X,h,b+.09,X+side*2.68,h,b+.09,.065,'#826f58');
         for(let h of [1.1,1.38,2,3.24,3.61])rod(X-.04*side,h,b,X-.04*side,h,b-9.7,.031,'#816542');
         rod(X,1.7,b,X,1.7,b-9.7,.046,'#c18a53');
         for(let h=0;h<8;h++){

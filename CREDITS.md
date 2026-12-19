@@ -1,6 +1,6 @@
 # Art and sound
 
-Claude Monet (1840–1926) painted the five works and the self-portrait. The source pages below identify the individual public-domain reproductions, their history, and the supplying museums. The sequence is a fictional ride, not a reconstruction of a historical itinerary.
+Claude Monet (1840–1926) painted the five works and the self-portrait. The source pages below identify the individual public-domain reproductions, their history, and the supplying museums. The sequence is a fictional ride. The six WebP files in `art/` follow the list order below, beginning with `0.webp`.
 
 - [Impression, Sunrise · 1872](https://commons.wikimedia.org/wiki/File:Claude_Monet,_Impression,_soleil_levant.jpg)
 - [The Gare Saint-Lazare · 1877](https://commons.wikimedia.org/wiki/File:La_Gare_Saint-Lazare_-_Claude_Monet.jpg)
@@ -9,7 +9,9 @@ Claude Monet (1840–1926) painted the five works and the self-portrait. The sou
 - [Water Lilies · 1906](https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg)
 - [Self-Portrait with a Beret · 1886](https://commons.wikimedia.org/wiki/File:Autoportret_Claude_Monet.jpg)
 
-The original in-game descriptions and Traditional Chinese translations are interpretive captions. The ride's changing environments and the final keepsake are new compositions. The closing painting samples color from the five works, using collection positions and time to vary its composition. It is not an additional work by Monet.
+The original in-game descriptions and Traditional Chinese translations are interpretive captions. The ride's changing environments and the final keepsake are new compositions. The closing painting samples color from the five works, using collection positions and time to vary its composition. The keepsake is created by the game.
+
+The roadster front end, a clinker-built rowing boat, two gaff cutters and a steam launch are original Blender models made for this game. The architecture, moorings, sail colors and the pond crossing are imaginative additions.
 
 The score, air, steam, birds and bicycle sounds use browser synthesis. No recorded samples are required.
 

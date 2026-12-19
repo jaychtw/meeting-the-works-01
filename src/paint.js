@@ -11,12 +11,44 @@ uniform float tm,travel,blend,a,b,phase,ring;
 uniform sampler2D nearArt,farArt,paper,cloud;
 vec2 fold(vec2 p){return 1.-abs(mod(p,2.)-1.);}
 float rough(vec2 p){return texture2D(paper,p).r;}
+// Intersection of a view ray with the quay at wheel height. The mesh writes
+// depth for the boats and their reflections. The stone pattern stays continuous
+// through the near plane and around the edges of a wide, panned view.
+float stoneHash(vec2 p){return fract(sin(dot(p,vec2(43.23,98.68)))*412.12);}
+vec3 paving(vec2 world){
+   vec2 v=world*vec2(.20,.046);
+   float wide=rough(v*.13),chip=rough(v*.38),grit=rough(v*1.04);
+   float roughness=wide*.43+chip*.37+grit*.2;
+    vec2 block=world*vec2(2.32,4.7);
+    block.x+=.49*mod(floor(block.y),2.);
+    vec2 f=fract(block+.05*(chip-.5));
+    float crack=min(min(f.x,1.-f.x)*1.7,min(f.y,1.-f.y));
+    float gap=1.-smoothstep(.003,.041,crack);
+    float tooth=stoneHash(floor(block));
+    float wet=smoothstep(.22,.75,wide+.13*(chip-.5));
+    float shadow=.78+.22*smoothstep(-3.,.72,world.x);
+    vec3 c=mix(vec3(.313,.304,.324),vec3(.66,.54,.403),.13+.53*tooth+.24*roughness);
+    c+=vec3(.058,.129,.185)*wet;
+    c*=shadow*(.6+.72*roughness);
+    c-=.126*gap;
+    c+=.11*(1.-smoothstep(.0,.071,abs(f.y-.068)))*(.45+tooth);
+    c+=vec3(.74,.42,.21)*pow(max(0.,1.-abs(st.x-.61)*3.6),3.)*smoothstep(.43,.79,roughness)*.7;
+    return c;
+}
 vec3 paint(sampler2D art,float i,vec3 r,vec2 angle,vec2 ground,float d,float progress){
  bool port=i<.5,train=abs(i-1.)<.1,garden=abs(i-2.)<.1,hill=abs(i-3.)<.1,pond=i>3.5;
  float grain=rough(ground*.012);
  vec2 uv=angle*(port?vec2(.54,.69):train?vec2(.49,.67):garden?vec2(1.67,1.35):hill?vec2(2.11,1.683):vec2(.61,.625));
  uv*=1.-.067*sin(progress*3.14159);
  uv+=vec2(.5+.021*sin(travel*.017)-.011*eye.x,port?.56:train?.327:garden?.432:hill?.529:.55);
+ // Extend the edges using peripheral haze. The sun appears only once
+ // even at the widest angle when looking out across the basin.
+ if(port){
+   vec2 delta=uv-clamp(uv,vec2(.13,.15),vec2(.865,.86));
+   uv-=delta;
+   uv+=vec2(.12,.13)*sin(delta/vec2(.12,.13));
+   uv.y+=.014*smoothstep(.0,.28,abs(delta.x))*(rough(angle*.26)-.5);
+ }
  if(hill||garden){
    float x=uv.x;
    uv.y+=smoothstep(.43,.76,abs(x-.5))*.08*(rough(uv*.09)-.5);
@@ -78,7 +110,13 @@ vec3 paint(sampler2D art,float i,vec3 r,vec2 angle,vec2 ground,float d,float pro
  }
  float threshold=port?.015:train?.04:garden?.029:hill?.012:.022;
  float opacity=smoothstep(threshold,.28,-r.y+.038*(grain-.5));
- return mix(sky,floorC,opacity);
+ vec3 result=mix(sky,floorC,opacity);
+ if(port && d<68. && ground.y<380.){
+   float bend=sin(3.14159265*ground.y/380.);
+   float bank=(sin(.033*ground.y)*2.35+.72*sin(.049*ground.y))*bend*bend;
+   if(ground.x<bank+2.06)result=mix(paving(ground),result,smoothstep(13.,64.,d));
+ }
+ return result;
 }
 void main(){
  vec3 r=forward+(2.*st.x-1.)*right+(2.*st.y-1.)*up;

@@ -1,13 +1,13 @@
 # Meeting the Works I · Claude Monet
 ## A Ride Through Light · 在光影裡騎行
 
-A bicycle ride through five paintings. Ride under the iron roof of Saint-Lazare, through gardens and a windy meadow, then out across the reflected sky at Giverny.
+Follow the stone quay at Le Havre as dawn catches the sails. Ride beneath the iron roof of Saint-Lazare, through a garden and a windy meadow, and onto a wooden footbridge over the lilies at Giverny.
 
 ### Play the review build
 
-[Download Meeting-the-Works-I.html](https://github.com/jaychtw/meeting-the-works-01/raw/refs/heads/review/monet-ride/Meeting-the-Works-I.html) and open it in a WebGL-capable browser. Start online so the five paintings and self-portrait can load from Wikimedia Commons. To take the ride offline, choose **How to ride → Save offline copy** on the title screen.
+Download [Meeting-the-Works-I.html](https://github.com/jaychtw/meeting-the-works-01/raw/refs/heads/review/monet-ride/Meeting-the-Works-I.html) and open the saved file in a WebGL browser. The paintings, bicycle, boats, audio code and Three.js are embedded. The first ride works offline. Select **Begin ride** and drag left to look across the water. Release the view to face the road.
 
-下載單檔版後，在支援 WebGL 的瀏覽器中開啟。首次開啟需連線載入畫作。按「繁」切換語言，從「騎行指南」可儲存離線版。
+下載 [Meeting-the-Works-I.html](https://github.com/jaychtw/meeting-the-works-01/raw/refs/heads/review/monet-ride/Meeting-the-Works-I.html) 後，在支援 WebGL 的瀏覽器開啟檔案。畫作、單車和船隻都已內嵌，第一次遊玩即可離線。按「繁」切換語言，選「開始騎行」。沿著石砌碼頭騎行時，向左拖曳畫面就能看見港裡的船。放開後，視線會回到前方。
 
 | Action | Keyboard | Touch or mouse |
 | --- | --- | --- |
@@ -25,10 +25,10 @@ The route is 1,900 virtual metres. Cruise slows near discoveries. A continuous p
 
 ### Development
 
-- Open `index.html` from a static server or use the packaged file. No account, server-side runtime, build service, or paid API is required.
-- Run `node tools/pack.mjs` from the project root after editing source files. The script inlines the CSS, code and local Three.js r128 distribution. Only the paintings load remotely.
-- Run `node tests/route.cjs` and `node tests/smoke.cjs`. These exercise route logic and mock the browser and GPU boundary while constructing actual Three.js geometry. A real browser review is still needed for input, graphics, sound and offline export.
-- The rider's view is modeled at runtime. The background shader projects the works onto a far field and mixes them with a moving ground surface. Foreground meshes load in 20-metre sections. A final pass applies pigment grain.
+- Open `index.html` from a static server for the modular build. Run `node tools/pack.mjs` from the project root to rebuild the standalone file. It has no external dependencies at runtime.
+- Blender sources live in [model](model). The two .blend files are editable. To regenerate the scenes and the binary mesh files from the procedural originals, run `blender --background --python model/bicycle.py` and `blender --background --python model/harbour.py`. These commands overwrite the corresponding .blend and .bin files. Save hand edits separately before rebuilding. The portable builder only reads the exported binaries.
+- The Three.js renderer projects the paintings and the wet paving in world coordinates. It streams foreground meshes in 20-metre sections. The boat meshes share geometry with their reflected counterparts, clipped to the waterline. A final pass adds grain and raised pigment.
+- Run `node tests/route.cjs` for the five chapters and optional discoveries, `node tests/harbour.cjs` for the model buffers and path clearance, and `node tests/smoke.cjs` for scene construction and simulated controls. After packing, run `node tests/portable.cjs` to verify all inline resources against the source files. The automated tests mock the WebGL and browser interfaces.
 - Browser storage holds language, mute, progress and discoveries locally where available. Moving a local file or using another browser can create a separate save.
 - [Artwork and sound](CREDITS.md) · [Three.js license](vendor/LICENSE-three.txt)
 

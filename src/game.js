@@ -11,40 +11,15 @@ const years=['1872','1877','1866','1875','1906'],numerals=['I','II','III','IV','
 const places=()=>tr(['Le Havre','Paris','Ville-d’Avray','Argenteuil','Giverny'],['勒阿弗爾','巴黎','阿夫賴城','阿讓特伊','吉維尼']);
 const names=()=>tr(['Ember of sunrise','Curl of steam','White blossom','Green parasol','Water lily'],['初升的紅日','一縷蒸汽','白色花朵','綠色陽傘','睡蓮']);
 const notes=()=>tr(['Look below the sun. A handful of broken marks carries its light all the way to you.','The iron roof holds its shape. The steam redraws the station every second.','Follow the sunlight from the path to the folds in the white dresses.','Look at the veil and the grass. You can almost tell which way the wind blows.','There is no horizon here. Even the sky is beneath you.'],['看向紅日下方。幾抹斷續的筆觸，讓晨光一路延伸到你面前。','鐵架撐起了屋頂，蒸汽卻每秒都在重畫這座車站。','沿著小徑的日光，望向白色洋裝上的皺褶。','看看面紗和草葉，幾乎就能猜出風的方向。','這裡沒有地平線。連天空都在腳下。']);
-const thought=()=>tr(['Can you ride along a reflection?','The mist becomes steam.','Beyond the steam, a sunlit path.','Follow the wind up the hill.','Is that the sky beneath your wheels?'],['能沿著倒影騎行嗎？','薄霧漸漸化為蒸汽。','穿過蒸汽，一條灑滿陽光的小徑。','跟著風，騎上山丘。','車輪底下，是天空嗎？']);
-const portable=!!window.packaged&&!window.bundled;
-let initialPage='';
-if(portable)document.addEventListener('DOMContentLoaded',()=>{
-  // Only the fixed game markup and its embedded scripts belong in a saved copy.
-  const root=document.documentElement.cloneNode(true);
-  root.querySelectorAll('#toolbar,#intro,#credit,#drive,#panel,#art,#tip,#target,#place,#work').forEach(el=>{
-     el.innerHTML='';el.removeAttribute('style');el.removeAttribute('open');
-  });
-  initialPage='<!doctype html>'+root.outerHTML;
-},{once:true});
-async function saveOffline(){
- const button=panel.querySelector('[data-do=offline]');
- try{
-   button.disabled=true;button.textContent=tr('Saving…','儲存中⋯');
-   const pictures=await Promise.all(images.map(async im=>{
-    await im.decode();
-    const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
-    c.getContext('2d').drawImage(im,0,0);
-    return c.toDataURL('image/jpeg',.945);
-   }));
-   const content=initialPage.replace('<head>',()=>'<head><script>window.bundled='+JSON.stringify({art:pictures})+';<'+ '/script>');
-   const url=URL.createObjectURL(new Blob([content],{type:'text/html;charset=utf-8'}));
-   const a=document.createElement('a');a.href=url;a.download='Meeting-the-Works-I-offline.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
-   button.textContent=tr('Save another copy','再次儲存');
- }catch{button.textContent=tr('Images unavailable · Retry','圖片尚未載入，請重試')}
- finally{button.disabled=false}
+const thought=()=>tr(['Follow the quay. Where does the red light break apart?','The mist becomes steam.','Beyond the steam, a sunlit path.','Follow the wind up the hill.','Is that the sky beneath your wheels?'],['沿著岸邊騎行。紅色的日光，在哪裡碎成了光點？','薄霧漸漸化為蒸汽。','穿過蒸汽，一條灑滿陽光的小徑。','跟著風，騎上山丘。','車輪底下，是天空嗎？']);
+const art=window.bundled?.art||Array.from({length:6},(_,i)=>'art/'+i+'.webp');
+const images=art.map(url=>{const im=new Image();im.src=url;return im});
+async function meshData(key){
+ if(window.bundled)return Uint8Array.from(atob(window.bundled[key]),c=>c.charCodeAt(0)).buffer;
+ const res=await fetch('model/'+key+'.bin');
+ if(!res.ok)throw Error('Missing model '+key);
+ return res.arrayBuffer();
 }
-const art=window.bundled?.art||["https://upload.wikimedia.org/wikipedia/commons/5/54/Claude_Monet,_Impression,_soleil_levant.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/La_Gare_Saint-Lazare_-_Claude_Monet.jpg/1280px-La_Gare_Saint-Lazare_-_Claude_Monet.jpg","https://upload.wikimedia.org/wikipedia/commons/c/c1/Monet_-_Frauen_im_Garten.jpg","https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/960px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg","https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg/1280px-Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Autoportret_Claude_Monet.jpg/960px-Autoportret_Claude_Monet.jpg"];
-const images=art.map((url,i)=>{
- const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
- im.onerror=()=>{im.onerror=null;const u=url.replace('thumb.wikimedia','upload.wikimedia').replace('/thumb/','/').replace(/\/\d+px-[^/]+$/,'');if(u!==url){im.src=u;art[i]=u}};
- im.src=url;return im;
-});
 const icon=s=>'<svg aria-hidden="true" class="'+s+'"><use href="#'+s+'"/></svg>';
 const button=(id,label,sym,kind='round',show=false)=>'<button type="button" data-do="'+id+'" aria-label="'+label+'" title="'+label+'" class="'+kind+'">'+icon(sym)+(show?'<span>'+label+'</span>':'')+'</button>';
 const textBtn=(id,label,kind='secondary')=>'<button type="button" class="'+kind+'" data-do="'+id+'"><span>'+label+'</span></button>';
@@ -95,12 +70,8 @@ function goHome(){
  $('ride').hidden=true;$('home').hidden=false;$('app').classList.remove('playing');controls();
 }
 async function load(){
- await Promise.all(images.slice(0,5).map(async (im,i)=>{
-   try{await im.decode()}catch{
-    await new Promise(resolve=>setTimeout(resolve,90));await im.decode()
-   }
- }));
- return makeRide($('view'),images);
+ const [bike,fleet]=await Promise.all([meshData('roadster'),meshData('fleet'),...images.map(im=>im.decode())]);
+ return makeRide($('view'),images,bike,fleet);
 }
 async function ride(d){
  if(loading)return;
@@ -113,7 +84,7 @@ async function ride(d){
   $('home').hidden=true;$('app').classList.add('playing');$('ride').hidden=false;
   chapter=Math.floor(s.d/lengthOfWork);controls();setChapter(chapter);sound.bell();
   engine.draw(s,t,ring,motion.matches,.016);
-  if(d<1)notify(tr('Cruise is on. Steer with ← → and drag to look around.','已開啟巡航。用 ← → 轉向，拖曳畫面環顧四周。'),6);
+  if(d<1)notify(tr('Cruising along the quay · ← → to steer · Drag to look','沿岸巡航中。用 ← → 轉向，拖曳畫面環顧四周。'),6);
  }catch(err){console.error(err);riding=false;$('ride').hidden=true;$('home').hidden=false;$('app').classList.remove('playing');sound.hush();show('error')}
  finally{loading=false;if(!riding)intro()}
 }
@@ -133,14 +104,14 @@ function show(type,i=chapter,from=''){
  let html='';
  panel.className=type;
  if(type==='error'){
-   html=head('Meeting the Works',tr('The ride could not start','無法啟動遊戲'))+'<p>'+tr('The five artworks need a network connection and the ride needs WebGL. Check the connection and reload.','請檢查網路連線，並使用支援 WebGL 的瀏覽器重新載入畫作。')+'</p>'+foot(back);
+   html=head('Meeting the Works',tr('The ride could not start','無法啟動遊戲'))+'<p>'+tr('Open the full game file in a browser with WebGL enabled, then try again.','請使用已啟用 WebGL 的瀏覽器開啟完整遊戲檔，再試一次。')+'</p>'+foot(back);
  }else if(type==='help'){
    html='<img class="portrait" alt="'+tr('Monet’s self-portrait','莫內自畫像')+'" src="'+art[5]+'">'+head(tr('Claude Monet · 1840–1926','克勞德・莫內 · 1840–1926'),helpText())+
     '<p>'+tr('See through Monet’s eyes. Follow the light across five paintings, at your own pace.','透過莫內的雙眼，跟著光穿越五幅畫，享受自己的步調。')+'</p><dl>'+
     [['bike',tr('Cruise or pedal','巡航與踩踏'),tr('Cruise starts automatically. Toggle it with C or the bicycle. Hold ↑ to go faster, ↓ to brake. Use ← → to steer. Drag to look around.','出發時自動巡航，按 C 或單車圖示切換。長按 ↑ 加速，↓ 煞車。用 ← → 轉向，拖曳環顧四周。')],
      ['bell',tr('Collect five impressions','收集五個印象'),tr('Steer toward the first glowing mark in each work. When it turns ivory, ring the bell with Space or the bell button.','靠近每幅畫的第一個光點，轉向對準。光點變成象牙白時，按空白鍵或鈴鐺。')],
      ['frame',tr('Find the golden frames','尋找金框'),tr('Steer into the second mark. Brake and hold still. Release the view to let the composition settle.','對準第二個光點，煞車停住，鬆開視角，讓畫面定格。')],
-     ['album',tr('Return whenever you like','隨時回來'),tr('Open the gallery to revisit any discovered work. Collect all five impressions to paint a keepsake. No time limit.','在畫廊重訪走過的作品。收齊五個印象，即可繪製紀念畫。不限時間。')]].map(([sym,a,b])=>'<dt>'+icon(sym)+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>'+foot(riding?back:go('start',startLabel()),language,portable?textBtn('offline',tr('Save offline copy','儲存離線版')):'');
+     ['album',tr('Return whenever you like','隨時回來'),tr('Open the gallery to revisit any discovered work. Collect all five impressions to paint a keepsake. No time limit.','在畫廊重訪走過的作品。收齊五個印象，即可繪製紀念畫。不限時間。')]].map(([sym,a,b])=>'<dt>'+icon(sym)+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>'+foot(riding?back:go('start',startLabel()),language);
  }else if(type==='pause'){
    html=head(tr('Ride paused','已暫停'),titles()[chapter])+'<p>'+tr('Your discoveries are kept when you ride again.','再次出發時，已收集的印象和金框都會保留。')+'</p>'+foot(back,textBtn('help',helpText()),textBtn('gallery',galleryName()),language)+foot(textBtn('replay',tr('Retry this work','重遊本幅')),textBtn('restart',tr('Ride from the beginning','從頭騎行')),textBtn('home',titleBack()));
  }else if(type==='gallery'||type==='finish'){

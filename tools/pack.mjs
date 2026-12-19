@@ -1,6 +1,12 @@
 import fs from 'node:fs';
 function pack(read){
- const html=read('index.html').replace('<head>','<head><script>window.packaged=true</script>')
+ const encoded=path=>fs.readFileSync(path).toString('base64');
+ const bundled={
+   art:Array.from({length:6},(_,i)=>'data:image/webp;base64,'+encoded('art/'+i+'.webp')),
+   roadster:encoded('model/roadster.bin'),
+   fleet:encoded('model/fleet.bin')
+ };
+ const html=read('index.html').replace('</head>',()=>'<script>window.bundled='+JSON.stringify(bundled)+'</script></head>')
  .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
  .replace(/<script src="([^"]+)"><\/script>/g,(_,path)=>{
     const notice=path==='vendor/three.min.js'?'/*\n'+read('vendor/LICENSE-three.txt')+'\n*/\n':'';
