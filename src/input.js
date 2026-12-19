@@ -54,6 +54,7 @@ function act(name){
    case 'back':dismiss();break;
    case 'cruise':s.cruise=!s.cruise;refreshCruise();until=0;break;
    case 'bell':ringBell();break;
+   case 'offline':saveOffline();break;
    case 'download':{const a=document.createElement('a');a.href=$('gift').toDataURL();a.download='Light-Remembered.png';a.click();break}
    default:if(name.startsWith('see'))show('piece',Number(name.slice(3)),prev);
  }
@@ -101,7 +102,7 @@ window.addEventListener('keydown',e=>{
    return;
  }
  if(keymap[k]){e.preventDefault();keys.add(keymap[k]);if(!e.repeat)until=0;return}
- if(k==='Space'&&e.target.closest('button:focus-visible'))return;
+ if(k==='Space'&&e.target.closest('button:focus-visible')&&e.target.matches('[data-do=bell]'))return;
  const cmd=({Space:'bell',KeyC:'cruise',KeyG:'gallery',KeyM:'audio',Escape:'pause',KeyP:'pause',KeyH:'help'})[k];
  if(cmd){e.preventDefault();if(!e.repeat)act(cmd)}
 });

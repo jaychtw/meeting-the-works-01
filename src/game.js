@@ -12,6 +12,33 @@ const places=()=>tr(['Le Havre','Paris','Ville-d’Avray','Argenteuil','Giverny'
 const names=()=>tr(['Ember of sunrise','Curl of steam','White blossom','Green parasol','Water lily'],['初升的紅日','一縷蒸汽','白色花朵','綠色陽傘','睡蓮']);
 const notes=()=>tr(['Look below the sun. A handful of broken marks carries its light all the way to you.','The iron roof holds its shape. The steam redraws the station every second.','Follow the sunlight from the path to the folds in the white dresses.','Look at the veil and the grass. You can almost tell which way the wind blows.','There is no horizon here. Even the sky is beneath you.'],['看向紅日下方。幾抹斷續的筆觸，讓晨光一路延伸到你面前。','鐵架撐起了屋頂，蒸汽卻每秒都在重畫這座車站。','沿著小徑的日光，望向白色洋裝上的皺褶。','看看面紗和草葉，幾乎就能猜出風的方向。','這裡沒有地平線。連天空都在腳下。']);
 const thought=()=>tr(['Can you ride along a reflection?','The mist becomes steam.','Beyond the steam, a sunlit path.','Follow the wind up the hill.','Is that the sky beneath your wheels?'],['能沿著倒影騎行嗎？','薄霧漸漸化為蒸汽。','穿過蒸汽，一條灑滿陽光的小徑。','跟著風，騎上山丘。','車輪底下，是天空嗎？']);
+const portable=!!window.packaged&&!window.bundled;
+let initialPage='';
+if(portable)document.addEventListener('DOMContentLoaded',()=>{
+  // Only the fixed game markup and its embedded scripts belong in a saved copy.
+  const root=document.documentElement.cloneNode(true);
+  root.querySelectorAll('#toolbar,#intro,#credit,#drive,#panel,#art,#tip,#target,#place,#work').forEach(el=>{
+     el.innerHTML='';el.removeAttribute('style');el.removeAttribute('open');
+  });
+  initialPage='<!doctype html>'+root.outerHTML;
+},{once:true});
+async function saveOffline(){
+ const button=panel.querySelector('[data-do=offline]');
+ try{
+   button.disabled=true;button.textContent=tr('Saving…','儲存中⋯');
+   const pictures=await Promise.all(images.map(async im=>{
+    await im.decode();
+    const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+    c.getContext('2d').drawImage(im,0,0);
+    return c.toDataURL('image/jpeg',.945);
+   }));
+   const content=initialPage.replace('<head>',()=>'<head><script>window.bundled='+JSON.stringify({art:pictures})+';<'+ '/script>');
+   const url=URL.createObjectURL(new Blob([content],{type:'text/html;charset=utf-8'}));
+   const a=document.createElement('a');a.href=url;a.download='Meeting-the-Works-I-offline.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   button.textContent=tr('Save another copy','再次儲存');
+ }catch{button.textContent=tr('Images unavailable · Retry','圖片尚未載入，請重試')}
+ finally{button.disabled=false}
+}
 const art=window.bundled?.art||["https://upload.wikimedia.org/wikipedia/commons/5/54/Claude_Monet,_Impression,_soleil_levant.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/La_Gare_Saint-Lazare_-_Claude_Monet.jpg/1280px-La_Gare_Saint-Lazare_-_Claude_Monet.jpg","https://upload.wikimedia.org/wikipedia/commons/c/c1/Monet_-_Frauen_im_Garten.jpg","https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg/960px-Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg","https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg/1280px-Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Autoportret_Claude_Monet.jpg/960px-Autoportret_Claude_Monet.jpg"];
 const images=art.map((url,i)=>{
  const im=new Image();im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
@@ -113,7 +140,7 @@ function show(type,i=chapter,from=''){
     [['bike',tr('Cruise or pedal','巡航與踩踏'),tr('Cruise starts automatically. Toggle it with C or the bicycle. Hold ↑ to go faster, ↓ to brake. Use ← → to steer. Drag to look around.','出發時自動巡航，按 C 或單車圖示切換。長按 ↑ 加速，↓ 煞車。用 ← → 轉向，拖曳環顧四周。')],
      ['bell',tr('Collect five impressions','收集五個印象'),tr('Steer toward the first glowing mark in each work. When it turns ivory, ring the bell with Space or the bell button.','靠近每幅畫的第一個光點，轉向對準。光點變成象牙白時，按空白鍵或鈴鐺。')],
      ['frame',tr('Find the golden frames','尋找金框'),tr('Steer into the second mark. Brake and hold still. Release the view to let the composition settle.','對準第二個光點，煞車停住，鬆開視角，讓畫面定格。')],
-     ['album',tr('Return whenever you like','隨時回來'),tr('Open the gallery to revisit any discovered work. Collect all five impressions to paint a keepsake. No time limit.','在畫廊重訪走過的作品。收齊五個印象，即可繪製紀念畫。不限時間。')]].map(([sym,a,b])=>'<dt>'+icon(sym)+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>'+foot(riding?back:go('start',startLabel()),language);
+     ['album',tr('Return whenever you like','隨時回來'),tr('Open the gallery to revisit any discovered work. Collect all five impressions to paint a keepsake. No time limit.','在畫廊重訪走過的作品。收齊五個印象，即可繪製紀念畫。不限時間。')]].map(([sym,a,b])=>'<dt>'+icon(sym)+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>'+foot(riding?back:go('start',startLabel()),language,portable?textBtn('offline',tr('Save offline copy','儲存離線版')):'');
  }else if(type==='pause'){
    html=head(tr('Ride paused','已暫停'),titles()[chapter])+'<p>'+tr('Your discoveries are kept when you ride again.','再次出發時，已收集的印象和金框都會保留。')+'</p>'+foot(back,textBtn('help',helpText()),textBtn('gallery',galleryName()),language)+foot(textBtn('replay',tr('Retry this work','重遊本幅')),textBtn('restart',tr('Ride from the beginning','從頭騎行')),textBtn('home',titleBack()));
  }else if(type==='gallery'||type==='finish'){
@@ -137,6 +164,12 @@ function show(type,i=chapter,from=''){
  }
  panel.innerHTML=close+html;if(!panel.open)panel.showModal();
  panel.scrollTop=0;panel.querySelector('.primary,button:not(.close)')?.focus({preventScroll:true});
- if(type==='gift')paintGift($('gift'));
+ if(type==='gift'){
+  const sheet=$('gift'),saveButton=panel.querySelector('[data-do=download]');saveButton.disabled=true;
+  Promise.all(images.slice(0,5).map(im=>im.decode())).then(()=>{
+    if(sheet!==$('gift'))return;
+    paintGift(sheet);saveButton.disabled=false
+  }).catch(()=>{saveButton.textContent=tr('Reopen after the paintings load','待畫作載入後請重開')});
+ }
 }
 panel.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
