@@ -3,11 +3,15 @@
 
 Follow the stone quay at Le Havre as dawn catches the sails. Ride beneath the iron roof of Saint-Lazare, through a garden and a windy meadow, and onto a wooden footbridge over the lilies at Giverny.
 
+[![Meeting the Works I · Claude Monet](press/meeting-the-works-i.png)](https://jollychubbystudio.com/meeting-the-works-01/)
+
+[Play at Jolly Chubby Studio · 線上遊玩](https://jollychubbystudio.com/meeting-the-works-01/)
+
 ### Play the complete ride
 
-Download [Meeting-the-Works-I.html](https://github.com/jaychtw/meeting-the-works-01/raw/refs/heads/review/monet-ride/Meeting-the-Works-I.html) and open the saved file in a WebGL browser. The paintings, bicycle, boats, mirror, audio code and Three.js are embedded. The first ride works offline. Select **Begin ride** and drag left to look across the water. Release the view to face the road.
+Download [Meeting-the-Works-I.html](https://github.com/jaychtw/meeting-the-works-01/raw/refs/heads/main/Meeting-the-Works-I.html) and open the saved file in a WebGL browser. The paintings, bicycle, boats, mirror, audio code and Three.js are embedded. The first ride works offline. Select **Begin ride** and drag left to look across the water. Release the view to face the road.
 
-下載 [Meeting-the-Works-I.html](https://github.com/jaychtw/meeting-the-works-01/raw/refs/heads/review/monet-ride/Meeting-the-Works-I.html) 後，在支援 WebGL 的瀏覽器開啟檔案。畫作、單車和船隻都已內嵌，第一次遊玩即可離線。按「繁」切換語言，選「開始騎行」。沿著石砌碼頭騎行時，向左拖曳畫面就能看見港裡的船。放開後，視線會回到前方。
+下載 [Meeting-the-Works-I.html](https://github.com/jaychtw/meeting-the-works-01/raw/refs/heads/main/Meeting-the-Works-I.html) 後，在支援 WebGL 的瀏覽器開啟檔案。畫作、單車和船隻都已內嵌，第一次遊玩即可離線。按「繁」切換語言，選「開始騎行」。沿著石砌碼頭騎行時，向左拖曳畫面就能看見港裡的船。放開後，視線會回到前方。
 
 | Action | Keyboard | Touch or mouse |
 | --- | --- | --- |
@@ -46,4 +50,4 @@ After the reveal, use **Open gallery** to see the works and your discoveries. Yo
 - Browser storage holds language, mute, progress and discoveries locally where available. Moving a local file or using another browser can create a separate save.
 - [Artwork and sound](CREDITS.md) · [Three.js license](vendor/LICENSE-three.txt)
 
-This review branch is independent of GitHub Pages and the JollyChubby Studio catalog.
+The [catalog illustration](press/meeting-the-works-i.png) was created for the game with OpenAI image generation. The paintings used in the ride are listed in the [credits](CREDITS.md).
