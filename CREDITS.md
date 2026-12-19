@@ -11,7 +11,9 @@ Claude Monet (1840–1926) painted the five works and the self-portrait. The sou
 
 The original in-game descriptions and Traditional Chinese translations are interpretive captions. The ride's changing environments and the final keepsake are new compositions. The closing painting samples color from the five works, using collection positions and time to vary its composition. The keepsake is created by the game.
 
-The roadster front end, a clinker-built rowing boat, two gaff cutters and a steam launch are original Blender models made for this game. The architecture, moorings, sail colors and the pond crossing are imaginative additions.
+The roadster front end, a clinker-built rowing boat, two gaff cutters, a steam launch and the freestanding mirror are original Blender models made for this game. The architecture, moorings, sail colors and the pond crossing are imaginative additions.
+
+The glass at Giverny reveals a still detail from the sixth reproduction, framed by the modeled bicycle. The excerpt is cropped to the oval glass. The face is the original painted portrait.
 
 The score, air, steam, birds and bicycle sounds use browser synthesis. No recorded samples are required.
 

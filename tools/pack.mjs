@@ -4,6 +4,7 @@ function pack(read){
  const bundled={
    art:Array.from({length:6},(_,i)=>'data:image/webp;base64,'+encoded('art/'+i+'.webp')),
    roadster:encoded('model/roadster.bin'),
+   mirror:encoded('model/mirror.bin'),
    fleet:encoded('model/fleet.bin')
  };
  const html=read('index.html').replace('</head>',()=>'<script>window.bundled='+JSON.stringify(bundled)+'</script></head>')

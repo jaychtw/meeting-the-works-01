@@ -42,5 +42,13 @@ function score(){
   for(let t of [0,.109])for(let [q,v] of [[1,.27],[2.49,.085],[3.64,.033]])tone(1060*q,1.65,v,t);
   if(win)[523.25,659.25,783.99,1174.66].forEach((f,j)=>tone(f,2.5,.14,.24+j*.14));
  }
- return {listen,update,bell,hush(){if(ctx)out.gain.setTargetAtTime(0,ctx.currentTime,.06)}};
+ // A low C resolves the fifth chapter's open G as the glass clears.
+ function coda(){
+   [130.813,195.998,293.66,329.63,523.25].forEach((f,i)=>{
+     tone(f,5.6-i*.31,.13,.58+i*.16);
+     tone(f*2.004,3.1,.027,.65+i*.16);
+   });
+   if(ctx&&wind)wind.gain.setTargetAtTime(.013,ctx.currentTime,.7);
+ }
+ return {listen,update,bell,coda,hush(){if(ctx)out.gain.setTargetAtTime(0,ctx.currentTime,.06)}};
 }

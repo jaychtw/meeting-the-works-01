@@ -74,7 +74,6 @@ dialog footer{margin-top:25px}
 dialog .primary{font-size:15px;min-height:49px;padding:0 21px}
 dt{font-weight:600;color:var(--gold);display:flex;align-items:center;gap:10px}
 dd{margin:4px 0 16px 31px;font-size:14px;line-height:1.6}
-.portrait{float:right;width:75px;aspect-ratio:1;border-radius:50%;object-fit:cover;margin:40px 0 7px 15px}
 dialog.gallery,dialog.piece{width:min(94vw,1100px)}
 .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:28px}
 .cards button{display:flex;flex-direction:column;justify-content:start;align-items:stretch;min-width:0;text-align:left}
@@ -113,3 +112,57 @@ dialog.gallery,dialog.piece{width:min(94vw,1100px)}
  #intro .eyebrow{font-size:10px;margin-bottom:2vh}.primary{min-height:44px;font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* At the glass, keep the centre of the screen free of lettering. */
+.arrived #chapter,.arrived #drive,.arrived #tip,.arrived #wave{display:none}
+.arrived #view{cursor:pointer}
+.signed #view{cursor:default}
+#ending{position:absolute;inset:0;z-index:2;pointer-events:none;color:var(--cream)}
+#ending button{pointer-events:auto}
+#ending .primary{background:#fff5db;color:#162e34;min-height:50px;padding:0 22px;font-size:15px;gap:11px}
+#ending .primary:hover{background:var(--gold)}
+.arrived #tint{background:linear-gradient(#071d3036,transparent 16%,transparent 75%,#071d3050)}
+.arrived #toolbar .optional{display:flex}
+.last-bell,.signature{position:absolute;left:4%;top:50%;transform:translateY(-50%)}
+.last-bell button{box-shadow:0 0 0 6px #fff6e133,0 4px 24px #051e2f59}
+.signed #ending{background:linear-gradient(90deg,#041c2af0,rgba(6,31,42,.75) 16%,transparent 35%);animation:lettering 1.2s ease-out}
+@keyframes lettering{from{opacity:0}to{opacity:1}}
+.signature{width:21%;max-width:490px;text-shadow:0 2px 9px #081d28b5}
+.signature .eyebrow{gap:12px;letter-spacing:.19em;font-size:clamp(10px,1vw,16px)}
+.signature .eyebrow svg{width:32px;height:32px;stroke-width:1.2}
+.signature h2{font:italic clamp(33px,4.8vw,110px)/.99 var(--type);letter-spacing:-.045em;margin:2.4vh 0 2.8vh}
+.signature h2:lang(zh-Hant){font-size:min(3.05vw,65px);letter-spacing:.008em;line-height:1.19;font-style:normal}
+.signature p{font:clamp(16px,1.6vw,29px)/1.4 var(--type);text-wrap:balance}
+.signature p:lang(zh-Hant){line-height:1.65;font-size:clamp(15px,1.24vw,25px)}
+.ending-actions{display:flex;flex-direction:column;align-items:start;gap:10px;margin-top:4vh}
+.ending-actions .secondary{color:var(--cream);text-shadow:0 1px 6px #0a1d25}
+.artist-note{font-family:var(--type);color:var(--gold)}
+@media(max-aspect-ratio:3/2),(max-width:750px){
+ .last-bell,.signature{left:0;width:100%;max-width:none;top:auto;bottom:max(3.5vh,env(safe-area-inset-bottom));text-align:center;transform:none;padding:0 15px}
+ .last-bell{bottom:max(7vh,env(safe-area-inset-bottom))}
+ .signed #ending{background:linear-gradient(0deg,#041c2aff,rgba(6,31,42,.85) 16%,transparent 34%)}
+ .signature .eyebrow{display:none}
+ .signature h2,.signature h2:lang(zh-Hant){font-size:min(10vw,5.3vh);margin:0 0 1vh;line-height:1.1}
+ .signature h2:lang(zh-Hant){font-size:min(8.5vw,4vh)}
+ .signature p,.signature p:lang(zh-Hant){font-size:clamp(14px,2.15vh,23px);line-height:1.35}
+ .ending-actions{flex-direction:row;justify-content:center;align-items:center;gap:7vw;margin-top:1.8vh}
+ .arrived #toolbar{top:max(9px,env(safe-area-inset-top));gap:7px}
+ #ending .primary{min-height:46px;font-size:14px;padding:0 16px}
+}
+@media(max-aspect-ratio:3/2) and (max-height:615px),(max-width:750px) and (max-height:540px){
+ .signature p{display:none}
+ .signature h2,.signature h2:lang(zh-Hant){font-size:clamp(21px,5.3vh,32px)}
+ .ending-actions{margin-top:.5vh}
+ .signature{bottom:max(1vh,env(safe-area-inset-bottom))}
+ .arrived #toolbar{right:1.5vw;gap:4px}
+ .arrived #toolbar .optional{display:none}
+}
+@media(min-aspect-ratio:3/2) and (max-height:510px) and (min-width:751px){
+ .signature h2{font-size:9.1vh;margin:1.6vh 0 2vh}
+ .signature p,.signature p:lang(zh-Hant){font-size:15px}
+ .signature .eyebrow{font-size:10px;gap:6px}
+ .signature .eyebrow svg{height:20px;width:20px}
+ #ending .primary{font-size:13px;min-height:44px;padding:0 13px}
+ .ending-actions{margin-top:2vh;gap:2px}
+}
+

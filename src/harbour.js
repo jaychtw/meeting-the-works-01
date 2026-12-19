@@ -164,25 +164,36 @@ function shore(i,start,tools){
     box(face-3,peak+1.29,d+2,.91,.14,.96,'#544d4d');
    }
  }else if(i===4){
-   for(let j=0;j<80;j++){
+   if(start>total)return;
+   if(start===total-20){
+     for(let sign of [-1,1])lamp(sign*1.39,start+5.8);
+   }
+   const span=start===total?3.75:20;
+   if(start===total){
+     box(0,.025,start+span,2.99,.113,.15,'#394941');
+     for(let sign of [-1,1])box(sign*1.49,0,start+span,.15,.4,.15,'#365851');
+   }
+   for(let j=0;j<span*4;j++){
     const d=start+.25*j;
     const hue=pick(['#96836b','#9c8668','#a79476','#917e62','#8c7d69']);
-    strip(-1.49,1.49,.03,.03,d,.25,'#4e5148');
-    strip(-1.49,1.49,.044,.044,d,.242,hue,-11);
+    for(let k=0;k<6;k++){
+      const x=-1.49+k*2.98/6;
+      strip(x,x+2.98/6,.03,.03,d,.25,'#4e5148');
+      strip(x,x+2.98/6,.044,.044,d,.242,hue,-11);
+    }
     for(let side of [-1,1]){
      let x=1.42*side;
      strip(x,x,.04,.14,d,.25,'#32635a');
      strip(x,x+side*.095,.14,.14,d,.25,'#8fa48a');
     }
    }
-   for(let j=0;j<8;j++){
+   for(let j=0;j*2.5<span;j++){
     for(let side of [-1,1]){
      const x=side*1.49,d=start+j*2.5;
      box(x,-.2,d,.13,.58,.13,'#365851');
      box(x,.37,d,.16,.048,.16,'#7b9175');
-     rope(x,.315,d,2.5,.135,.016,'#766e4e');
+     rope(x,.315,d,Math.min(2.5,start+span-d),.135,.016,'#766e4e');
     }
    }
  }
 }
-

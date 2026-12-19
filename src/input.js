@@ -1,11 +1,12 @@
 function ringBell(){
  if(!riding||modal||ring<.34)return;
+ if(s.arrived){lastBell();return}
  const goal=findTarget(s,record);ring=0;
  const found=goal&&!goal.k&&goal.near&&goal.aligned;
  sound.bell(found);
  $('wave').classList.remove('sing');void $('wave').offsetWidth;$('wave').classList.add('sing');
  if(found){
-   record.objects[goal.i]=1;record.tones[goal.i]=Math.round(17*s.d+42*s.x+16*t);
+   record.objects[goal.i]=1;s.settings=stones();record.tones[goal.i]=Math.round(17*s.d+42*s.x+16*t);
    save();heading();notify(tr('Collected   ·   ','已收集   ·   ')+names()[chapter]+'    '+count(record.objects)+' / 5',4);
  }else if(!goal)notify(notes()[chapter],4);
  else until=0;
@@ -44,16 +45,21 @@ function act(name){
    case 'lang':record.zh=!record.zh;save();until=0;controls();if(modal)show(modal,page,returnTo);break;
    case 'audio':record.muted=!record.muted;sound.listen(record.muted);if(!record.muted)sound.bell();save();controls();break;
    case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});break;
-   case 'help':case 'gallery':case 'gift':show(name,chapter,prev==='pause'||prev==='award'||name==='gift'?prev:'');break;
+   case 'finish':show('finish');break;
+   case 'help':case 'gallery':case 'gift':{
+    const type=name==='gallery'&&riding&&s.revealed?'finish':name;
+    show(type,chapter,prev==='pause'||prev==='award'||name==='gift'?prev:'');break;
+   }
    case 'previous':case 'next':cover(poster+(name==='previous'?-1:1));break;
-   case 'start':ride(record.position<total-1?record.position:0);break;
+   case 'start':ride(resumePoint());break;
+   case 'bridge':ride(total-34);break;
    case 'replay':ride(page*lengthOfWork);break;
    case 'restart':ride(0);break;
    case 'home':goHome();break;
    case 'pause':show('pause');break;
    case 'resumeRide':s.cruise=true;refreshCruise();dismiss();break;
    case 'back':dismiss();break;
-   case 'cruise':s.cruise=!s.cruise;refreshCruise();until=0;break;
+   case 'cruise':if(s.arrived)break;s.cruise=!s.cruise;refreshCruise();until=0;break;
    case 'bell':ringBell();break;
    case 'download':{const a=document.createElement('a');a.href=$('gift').toDataURL();a.download='Light-Remembered.png';a.click();break}
    default:if(name.startsWith('see'))show('piece',Number(name.slice(3)),prev);
@@ -76,6 +82,7 @@ $('drive').addEventListener('pointerdown',e=>{
 });
 $('view').addEventListener('pointerdown',e=>{
  if(modal)return;
+ if(s.arrived){if(!s.revealed)lastBell();return}
  drag={x:e.clientX,y:e.clientY,start:s.pan,pitch:s.pitch,id:e.pointerId};s.look=true;$('view').setPointerCapture(e.pointerId);
 });
 function lift(e){
@@ -101,6 +108,15 @@ window.addEventListener('keydown',e=>{
    if(k==='Enter'&&!e.target.closest('button'))act('start');
    return;
  }
+ if(s.arrived){
+   if(k==='Space'||k==='Enter'){
+     if(e.target.closest('button'))return;
+     e.preventDefault();
+     if(!e.repeat){if(s.signed)act('finish');else lastBell()}
+     return;
+   }
+   if(keymap[k]||k==='KeyC')return;
+ }
  if(keymap[k]){e.preventDefault();keys.add(keymap[k]);if(!e.repeat)until=0;return}
  if(k==='Space'&&e.target.closest('button:focus-visible')&&e.target.matches('[data-do=bell]'))return;
  const cmd=({Space:'bell',KeyC:'cruise',KeyG:'gallery',KeyM:'audio',Escape:'pause',KeyP:'pause',KeyH:'help'})[k];
@@ -108,10 +124,10 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>keys.delete(keymap[e.code]));
 function held(k){return keys.has(k)||[...pointers.values()].includes(k)}
-function pause(){resetInput();if(riding&&!modal){record.position=s.d;save();show('pause')}}
+function pause(){resetInput();if(riding&&!modal){checkpoint();show('pause')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('blur',pause);
-window.addEventListener('pagehide',()=>{if(riding){record.position=s.d;save()}});
+window.addEventListener('pagehide',()=>{if(riding)checkpoint()});
 $('view').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
 $('view').addEventListener('webglcontextrestored',()=>{engine=null;goHome()});
 function loop(ms){
@@ -123,21 +139,32 @@ function loop(ms){
   return;
  }
  t+=dt;clock+=dt;ring+=dt;
+ if(s.arrived){
+   advanceArrival(dt);
+   // Once the rider is identified, the water needs only a quiet refresh.
+   if(!s.signed||ms-(s.lastDraw||0)>=50){
+     engine.draw(s,t,ring,motion.matches,dt);
+     s.lastDraw=ms;
+   }
+   return;
+ }
  const input={turn:Number(held('R'))-Number(held('L')),pedal:held('P'),brake:held('B')};
  const hit=move(s,input,record,dt);
  if(input.brake)refreshCruise();
  const current=Math.min(4,Math.floor(s.d/lengthOfWork));
  if(chapter!==current)setChapter(current);
- if(clock>1.8){record.position=s.d;save();clock=0}
+ if(s.d>=total){
+   advanceArrival(dt);engine.draw(s,t,ring,motion.matches,dt);
+   return;
+ }
+ if(clock>1.8){checkpoint();clock=0}
  engine.draw(s,t,ring,motion.matches,dt);
  sound.update(dt,chapter,s);aim(findTarget(s,record));
  if(hit){
     s.held=0;record.frames[hit.i]=1;save();heading();s.v=0;
     show('award',hit.i);
  }
- if(s.d>=total){
-   record.position=total;record.complete=true;save();show('finish');
- }
+
 }
 function drawAir(sec){
  const canvas=$('air'),c=canvas.getContext('2d'),w=innerWidth,h=innerHeight;

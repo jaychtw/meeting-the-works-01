@@ -48,16 +48,16 @@ function roadster(buffer){
  bike.userData={hammer,wheels};
  return bike;
 }
-function makeRide(canvas,images,data,fleet){
+function makeRide(canvas,images,data,fleet,mirror){
  const T=THREE,V=T.Vector3,render=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
  render.autoClear=false;
  const cam=new T.PerspectiveCamera(58,1,.08,110),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const handleCam=new T.PerspectiveCamera(43,1,.017,5),rig=new T.Scene(),bike=roadster(data);
  rig.add(bike);
- const paper=getPaper(),tex=images.slice(0,5).map(img=>{let t=new T.Texture(img);t.needsUpdate=true;return t});
+ const paper=getPaper(),tex=images.slice(0,6).map(img=>{let t=new T.Texture(img);t.needsUpdate=true;return t});
  const far=new T.WebGLRenderTarget(1,1,{depthBuffer:false}),world=new T.WebGLRenderTarget(1,1),field=new T.Scene();
  const uniforms={};
- for(let [k,v] of Object.entries({tm:0,a:0,b:1,blend:0,phase:0,ring:2,travel:0,visibility:1,sky:far.texture,sceneTex:world.texture,paper,nearArt:tex[0],farArt:tex[1],cloud:tex[3],eye:cam.position,right:new V(),forward:new V(),up:new V(),res:new T.Vector2(),pixel:new T.Vector2()}))uniforms[k]={value:v};
+ for(let [k,v] of Object.entries({tm:0,a:0,b:1,blend:0,phase:0,ring:2,travel:0,visibility:1,sky:far.texture,sceneTex:world.texture,paper,nearArt:tex[0],farArt:tex[1],cloud:tex[3],portrait:tex[5],chime:-1,settings:0,revealed:0,eye:cam.position,right:new V(),forward:new V(),up:new V(),res:new T.Vector2(),pixel:new T.Vector2()}))uniforms[k]={value:v};
  function plane(fragmentShader){
    const o=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:screenVertex,fragmentShader,uniforms,depthTest:false,depthWrite:false}));
    o.frustumCulled=false;return o;
@@ -65,6 +65,8 @@ function makeRide(canvas,images,data,fleet){
  const painter=plane(paintFragment),post=plane(pigmentFragment),copy=plane('varying vec2 st;uniform sampler2D sky;void main(){gl_FragColor=texture2D(sky,st);}');
  const chunks=new Map(),material=new T.ShaderMaterial({uniforms,vertexColors:true,vertexShader:terrainVert,fragmentShader:terrainFrag,side:T.DoubleSide});
  const moveFleet=harbour(field,material,fleet);
+ const glass=glassStand(mirror,bike,material);
+ field.add(glass);
  let width,height,quality=1,ticks=0,slow=0;
  function resize(){
    width=innerWidth;height=innerHeight;
@@ -88,11 +90,22 @@ function makeRide(canvas,images,data,fleet){
    const d=s.d,i=Math.min(4,Math.floor(d/lengthOfWork)),p=d/lengthOfWork-i,trans=i===4?0:ramp(.826,1,p);
    const wave=reduced?0:Math.sin(d*2.85)*.009*clamp(s.v/4);
    moveFleet(d);
-   cam.position.set(path(d)+s.x*lane(d),1.52+wave,-d);
+   glass.visible=d>total-53;
+   const arrival=ramp(total-14,total,d);
+   const narrow=1-ramp(.68,1.36,cam.aspect);
+   // Preserve the full carved crest and both feet, even on a narrow phone.
+   const desiredHeight=Math.max(3.23,2.63/cam.aspect);
+   const fov=lerp(clamp(60/Math.sqrt(cam.aspect/1.6),49,83),2*Math.atan(desiredHeight/(2*glassDistance))*180/Math.PI,arrival);
+   if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+   uniforms.revealed.value=s.d===total&&s.revealed?1:0;
+   uniforms.settings.value=s.settings||0;
+   uniforms.chime.value=reduced?-1:(s.chime??-1);
+   cam.position.set(path(d)+s.x*lane(d)*(1-arrival),1.52+wave*(1-arrival),-d);
    const quayLook=.118+(.096+.089*(1-ramp(0,18,d)))*(1-ramp(.46,1.24,cam.aspect));
    const glance=quayLook*(1-ramp(311,371,d));
    const yaw=-glance-(path(d+13)-path(d))*.062-s.turn*.033-s.pan;
-   cam.rotation.set(-.103-s.pitch-.036*(1-ramp(300,380,d)),yaw,reduced?0:-s.turn*.026,'YXZ');cam.updateMatrixWorld();
+   const pitch=lerp(-.103-s.pitch-.036*(1-ramp(300,380,d)),-.071-narrow*.118,arrival);
+   cam.rotation.set(pitch,yaw*(1-arrival),reduced?0:-s.turn*.026*(1-arrival),'YXZ');cam.updateMatrixWorld();
    const u=uniforms,h=Math.tan(cam.fov*Math.PI/360);
    u.forward.value.set(0,0,-1).applyQuaternion(cam.quaternion);u.right.value.set(h*cam.aspect,0,0).applyQuaternion(cam.quaternion);u.up.value.set(0,h,0).applyQuaternion(cam.quaternion);
    u.tm.value=reduced?0:tm;u.travel.value=d;u.ring.value=ring;
@@ -112,9 +125,9 @@ function makeRide(canvas,images,data,fleet){
    render.clearDepth();
    const extra=clamp((1.32-cam.aspect)*.66,0,.52);
    handleCam.position.set(0,.765+extra,.46+extra*.6);
-   handleCam.rotation.set(-1.008+Math.atan(.625*Math.tan(handleCam.fov*Math.PI/360))-.42*s.pitch,-s.pan*.92-.65*glance,0,'YXZ');
-   bike.rotation.y=-.182*s.turn;
-   bike.rotation.z=reduced?0:-s.turn*.027+wave*.5;
+   handleCam.rotation.set(-1.008+Math.atan(.625*Math.tan(handleCam.fov*Math.PI/360))-.42*s.pitch*(1-arrival)+arrival*(.144+.067*narrow),-s.pan*.92*(1-arrival)-.65*glance,0,'YXZ');
+   bike.rotation.y=-.182*s.turn*(1-arrival);
+   bike.rotation.z=reduced?0:(-s.turn*.027+wave*.5)*(1-arrival);
    bike.position.y=wave*.48;
    bike.userData.wheels.rotation.x=-d/.349;
    bike.userData.hammer.rotation.y=reduced?0:Math.max(0,.29-ring)*Math.sin(ring*66)*2.55;

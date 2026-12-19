@@ -29,7 +29,7 @@ const sound=score(),motion=matchMedia('(prefers-reduced-motion: reduce)');
 let s=fresh(),chapter=0,poster=0,riding=false,engine=null,loading=false,ring=10,t=0,time=0,clock=0,toast='',until=0,start=0,posterTime=0;
 let keys=new Set(),pointers=new Map(),drag=null,modal='',page=0,returnTo='';
 const panel=$('panel');
-const startLabel=()=>record.position>2&&record.position<total-1?resume():startText();
+const startLabel=()=>resumePoint()>2?resume():startText();
 function intro(){
  $('intro').innerHTML='<div class="eyebrow">'+tr('Volume I','第一輯')+'<i class="rule"></i>'+tr('Claude Monet','克勞德・莫內')+'</div><h1>'+tr('Meeting<br>the <em>Works</em>','走進<br>名作之中')+'</h1><p class="tagline">'+tr('A Ride Through Light','在光影裡騎行')+'</p><div class="ctas">'+go('start',loading?tr('Preparing…','準備中⋯'):startLabel())+textBtn('help',helpText())+'</div>';
  $('intro').querySelector('button').disabled=loading;cover(poster);
@@ -48,7 +48,7 @@ function controls(){
  '<button data-do="lang" class="round'+(riding?' optional':'')+'" aria-label="'+tr('繁體中文','English')+'">'+tr('繁','EN')+'</button>'+
  (riding?button('pause',tr('Pause','暫停'),'pause'):'');
  $('drive').innerHTML='<div class="pod">'+button('L',tr('Steer left','向左'),'left')+button('R',tr('Steer right','向右'),'right')+'</div><div class="pod">'+button('cruise',tr('Cruise','巡航'),'bike','glass',true)+button('bell',tr('Bell','響鈴'),'bell','round ring')+button('B',tr('Brake','煞車'),'stop')+button('P',tr('Pedal','踩踏'),'up')+'</div>';
- refreshCruise();if(!riding)intro();else heading();
+ refreshCruise();if(!riding)intro();else{heading();if(s.arrived)endingText()}
 }
 function refreshCruise(){
  const b=$('drive').querySelector('[data-do=cruise]');b.classList.toggle('active',s.cruise);b.setAttribute('aria-pressed',String(s.cruise));
@@ -62,16 +62,17 @@ function heading(){
 function notify(v,duration=3.5){toast=v;until=t+duration}
 function resetInput(){keys.clear();pointers.clear();drag=null;s.look=false;document.querySelectorAll('#drive .active:not([data-do=cruise])').forEach(b=>b.classList.remove('active'))}
 function setChapter(i){
- chapter=i;record.seen[i]=1;record.position=s.d;heading();save();if(s.d>5)notify(thought()[i],5);
+ chapter=i;record.seen[i]=1;record.position=s.d;heading();save();if(s.d>5&&s.d<total-45)notify(thought()[i],5);
 }
 function goHome(){
- if(riding){record.position=s.d;save()}
+ if(riding)checkpoint();
+ clearArrival();
  modal='';panel.close();resetInput();sound.hush();riding=false;time=0;
  $('ride').hidden=true;$('home').hidden=false;$('app').classList.remove('playing');controls();
 }
 async function load(){
- const [bike,fleet]=await Promise.all([meshData('roadster'),meshData('fleet'),...images.map(im=>im.decode())]);
- return makeRide($('view'),images,bike,fleet);
+ const [bike,fleet,mirror]=await Promise.all([meshData('roadster'),meshData('fleet'),meshData('mirror'),...images.map(im=>im.decode())]);
+ return makeRide($('view'),images,bike,fleet,mirror);
 }
 async function ride(d){
  if(loading)return;
@@ -79,7 +80,7 @@ async function ride(d){
  if(!riding)intro();
  try{
   if(!engine)engine=await load();
-  s=fresh();s.d=clamp(d,0,total-1);s.cruise=true;
+  clearArrival();s=fresh();s.settings=stones();s.d=clamp(d,0,total-1);s.cruise=true;
   riding=true;time=0;ring=3;start=t;until=0;
   $('home').hidden=true;$('app').classList.add('playing');$('ride').hidden=false;
   chapter=Math.floor(s.d/lengthOfWork);controls();setChapter(chapter);sound.bell();
@@ -89,7 +90,6 @@ async function ride(d){
  finally{loading=false;if(!riding)intro()}
 }
 function dismiss(){
- if(modal==='finish'){goHome();return}
  if(returnTo){let prev=returnTo;returnTo='';show(prev);return}
  modal='';panel.close();time=0;if(riding)sound.listen(record.muted);
 }
@@ -99,29 +99,31 @@ function show(type,i=chapter,from=''){
  const language=textBtn('lang',tr('繁體中文','English'));
  const head=(top,title)=>'<div class="eyebrow">'+top+'</div><h2 id="heading">'+title+'</h2>';
  const foot=(...buttons)=>'<footer>'+buttons.join('')+'</footer>';
- const back=textBtn('back',from?from==='gallery'?galleryName():tr('Back','返回'):riding?resume():titleBack(),'primary');
+ const back=textBtn('back',from?(from==='gallery'||from==='finish')?galleryName():tr('Back','返回'):riding?resume():titleBack(),'primary');
  const tally=count(record.objects),golds=count(record.frames);
  let html='';
  panel.className=type;
  if(type==='error'){
    html=head('Meeting the Works',tr('The ride could not start','無法啟動遊戲'))+'<p>'+tr('Open the full game file in a browser with WebGL enabled, then try again.','請使用已啟用 WebGL 的瀏覽器開啟完整遊戲檔，再試一次。')+'</p>'+foot(back);
  }else if(type==='help'){
-   html='<img class="portrait" alt="'+tr('Monet’s self-portrait','莫內自畫像')+'" src="'+art[5]+'">'+head(tr('Claude Monet · 1840–1926','克勞德・莫內 · 1840–1926'),helpText())+
-    '<p>'+tr('See through Monet’s eyes. Follow the light across five paintings, at your own pace.','透過莫內的雙眼，跟著光穿越五幅畫，享受自己的步調。')+'</p><dl>'+
+   html=head(tr('A Ride Through Light','在光影裡騎行'),helpText())+
+    '<p>'+tr('Follow the light through five paintings. On the far side of the pond, listen for one last bell.','跟著光穿越五幅畫。到了睡蓮池的另一端，聽聽最後一聲車鈴。')+'</p><dl>'+
     [['bike',tr('Cruise or pedal','巡航與踩踏'),tr('Cruise starts automatically. Toggle it with C or the bicycle. Hold ↑ to go faster, ↓ to brake. Use ← → to steer. Drag to look around.','出發時自動巡航，按 C 或單車圖示切換。長按 ↑ 加速，↓ 煞車。用 ← → 轉向，拖曳環顧四周。')],
      ['bell',tr('Collect five impressions','收集五個印象'),tr('Steer toward the first glowing mark in each work. When it turns ivory, ring the bell with Space or the bell button.','靠近每幅畫的第一個光點，轉向對準。光點變成象牙白時，按空白鍵或鈴鐺。')],
      ['frame',tr('Find the golden frames','尋找金框'),tr('Steer into the second mark. Brake and hold still. Release the view to let the composition settle.','對準第二個光點，煞車停住，鬆開視角，讓畫面定格。')],
-     ['album',tr('Return whenever you like','隨時回來'),tr('Open the gallery to revisit any discovered work. Collect all five impressions to paint a keepsake. No time limit.','在畫廊重訪走過的作品。收齊五個印象，即可繪製紀念畫。不限時間。')]].map(([sym,a,b])=>'<dt>'+icon(sym)+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>'+foot(riding?back:go('start',startLabel()),language);
+     ['album',tr('Return whenever you like','隨時回來'),tr('Revisit a work in the gallery. Five impressions unlock a keepsake. You can reach the end at any pace, with or without them.','在畫廊重訪走過的作品。集滿五個印象可獲得紀念畫。無論收集了多少，都能悠閒騎到終點。')]].map(([sym,a,b])=>'<dt>'+icon(sym)+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>'+foot(riding?back:go('start',startLabel()),language);
  }else if(type==='pause'){
    html=head(tr('Ride paused','已暫停'),titles()[chapter])+'<p>'+tr('Your discoveries are kept when you ride again.','再次出發時，已收集的印象和金框都會保留。')+'</p>'+foot(back,textBtn('help',helpText()),textBtn('gallery',galleryName()),language)+foot(textBtn('replay',tr('Retry this work','重遊本幅')),textBtn('restart',tr('Ride from the beginning','從頭騎行')),textBtn('home',titleBack()));
  }else if(type==='gallery'||type==='finish'){
    panel.className='gallery';
    const finish=type==='finish';
-   html=head(tr('Claude Monet   ·   Volume I','克勞德・莫內   ·   第一輯'),finish?tr('The ride is yours to keep.','這趟旅程，留給你。'):galleryName())+
+   const bridge=textBtn('bridge',tr('Ride the last stretch','從木橋出發'));
+   html=head(tr('Claude Monet   ·   Volume I','克勞德・莫內   ·   第一輯'),finish?tr('A Ride Through Light','在光影裡騎行'):galleryName())+
     '<p>'+count(record.seen)+tr(' of 5 works   ·   ',' / 5 幅作品　·　')+tally+tr(' impressions   ·   ',' 個印象　·　')+golds+tr(' golden frames',' 個金框')+'</p><div class="cards">'+
     titles().map((title,j)=>'<button class="'+(!record.seen[j]?'unseen':record.frames[j]?'framed':'')+'" '+(!record.seen[j]?'disabled':'')+' data-do="see'+j+'"><img alt="" src="'+art[j]+'"><small>'+numerals[j]+'　'+(record.objects[j]?icon('m'+j):'')+(record.frames[j]?icon('frame'):'')+'</small><b>'+title+'</b></button>').join('')+'</div>'+
     '<p>'+tr('Revisit a work to find anything you missed.','重遊畫作，找回錯過的細節。')+' '+(tally===5?tr('Your personal painting is ready.','你的專屬紀念畫完成了。'):tr('Find all five impressions to unlock a personal painting.','集滿五個印象，即可解鎖專屬紀念畫。'))+'</p>'+
-    foot(tally===5?textBtn('gift',tr('Your painting','你的畫作'),'primary'):'',finish?textBtn('restart',tr('Ride again','再次出發'),'primary'):back,finish?textBtn('home',titleBack()):'',language);
+    (finish?'<p class="artist-note">'+tr('In the mirror you saw Claude Monet’s <em>Self-Portrait with a Beret</em> (1886). The bell in the glass belongs to your bicycle.','鏡中的人來自克勞德・莫內的《戴貝雷帽的自畫像》（1886 年）。畫裡的車鈴，則來自你一路騎著的單車。')+'</p>':'')+
+    foot(tally===5?textBtn('gift',tr('Your painting','你的畫作'),'primary'):'',finish?textBtn('back',tr('Return to the mirror','回到鏡前'),'primary'):back,bridge,finish?textBtn('home',titleBack()):'',language);
  }else if(type==='piece'||type==='award'){
    panel.className='piece';
    html=head((type==='award'?tr('Golden frame   ·   ','獲得金框   ·   '):'Claude Monet   ·   ')+years[i],titles()[i])+

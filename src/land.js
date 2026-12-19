@@ -11,12 +11,21 @@ attribute float breeze;
 varying vec3 tint,local;
 varying float dist,kind;
 uniform float tm;
+uniform vec3 eye;
 void main(){
  vec3 p=position;
  kind=breeze<=-1.?floor(-breeze+.001):0.;
  if(kind>79.){
    float t=tm*.95+fract(-breeze)*22.;
    p.y+=.033*sin(t)+p.x*.008*cos(t*.79)+p.z*.019*sin(1.56*t);
+ }else if(abs(kind-52.)<.25){
+   float distanceGlass=eye.z+1902.86;
+   float f=distanceGlass/(2.*distanceGlass+p.z-.46);
+   float magnification=mix(1.,3.2,1.-smoothstep(2.86,10.,distanceGlass));
+   p.xy=mix(eye.xy,vec2(0.,.83)+p.xy*magnification,f);
+   // The lower bevel bows the reflected handlebars beneath the portrait.
+   p.y-=.322*(1.-smoothstep(2.86,10.,distanceGlass));
+   p.z=.015-.023*p.z;
  }else if(kind<.5){
    p.x+=breeze*(sin(tm*1.45+p.z*.45)+.3*sin(tm*.9+p.x*2.));
    if(breeze<0.)p.y+=breeze*sin(p.z*2.8+tm);
@@ -38,6 +47,7 @@ uniform sampler2D sky,paper;
 uniform vec2 res;
 uniform float visibility,tm;
 float noiseAt(vec2 v){return texture2D(paper,v).r;}
+${silvering}
 void main(){
  vec2 uv=gl_FragCoord.xy/res;
  vec3 mist=texture2D(sky,uv).rgb;
@@ -55,6 +65,19 @@ void main(){
       amount*=mix(.60,.18,smoothstep(0.,2.5,local.y))*(.6+.63*wave);
       c=mix(c,vec3(.14,.29,.35),.28);
    }
+ }else if(kind>49.5){
+   amount=1.-smoothstep(16.,54.,dist);
+   if(kind<50.5)c=glass(local);
+   else if(kind<51.5){
+     c*=.92+.16*noiseAt(local.xy*.24);
+     c+=vec3(.062,.046,.022)*smoothstep(.4,.93,c.r);
+   }else if(kind<52.5){
+     if(length((local.xy-vec2(0.,1.44))/vec2(.762,.963))>1.)discard;
+     c=mix(c,vec3(.29,.49,.59),.13);
+   }else{
+     float lit=mod(floor(settings/exp2(floor(kind-54.5))),2.);
+     c=mix(vec3(.16,.23,.23)+tint*.26,tint*1.24+.19,lit);
+   }
  }else if(kind>9.5&&kind<10.5){
    c=mist;
  }else if(kind>9.5){
@@ -65,6 +88,12 @@ void main(){
    if(kind<11.5){
     c*=.68+.63*noiseAt(world*vec2(.024,.65));
     c=mix(c,vec3(.31,.54,.52),.23+.19*wide);
+    if(world.y>1901.){
+      vec2 contact=vec2(abs(world.x)-1.058,world.y-1902.86);
+      float feet=exp(-dot(contact*vec2(5.,1.7),contact*vec2(5.,1.7)));
+      float base=exp(-dot(contact*vec2(.8,2.3),contact*vec2(.8,2.3)));
+      c*=1.-.49*feet-.30*base;
+    }
    }else c*=.64+.69*roughness;
    amount=visibility*(1.-smoothstep(13.,64.,dist));
  }

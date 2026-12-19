@@ -14,7 +14,7 @@ page.bundled.art.forEach((uri,i)=>{
  assert.ok(uri.startsWith('data:image/webp;base64,'));
  assert.deepEqual(Buffer.from(uri.split(',')[1],'base64'),fs.readFileSync('art/'+i+'.webp'));
 });
-for(let key of ['roadster','fleet']){
+for(let key of ['roadster','fleet','mirror']){
  assert.deepEqual(Buffer.from(page.bundled[key],'base64'),fs.readFileSync('model/'+key+'.bin'));
 }
 for(let k=0;k<scripts.length;k++){
@@ -25,5 +25,4 @@ for(let k=0;k<scripts.length;k++){
 }
 assert.ok(html.includes(fs.readFileSync('style.css','utf8')));
 assert.ok(html.includes(fs.readFileSync('vendor/LICENSE-three.txt','utf8')));
-console.log('Offline package matches source, six images, two binary models and all scripts.');
-
+console.log('Offline package matches source, six images, three binary models and all scripts.');
